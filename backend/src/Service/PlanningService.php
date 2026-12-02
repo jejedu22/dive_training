@@ -1,7 +1,8 @@
 <?php
 namespace App\Service;
 
-use App\Entity\{Presence, Section, User};
+use App\Controller\DirectorController;
+use App\Entity\{DiveDirector, Presence, Section, User};
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
@@ -33,6 +34,14 @@ final class PlanningService
         if ($me) foreach ($this->em->getRepository(Section::class)->findAll() as $s) if ($s->getInstructors()->contains($me)) $mine[] = $s->getId();
 
         $counts = $tanks ? $this->tankCounts($from, $to) : [];
+        // directeurs de plongée de la période (créneau|date => DP)
+        $directors = [];
+        $tz = $this->slots->timezone();
+        foreach ($this->em->createQuery('SELECT d FROM ' . DiveDirector::class . ' d WHERE d.date BETWEEN :a AND :b')
+            ->setParameter('a', new \DateTimeImmutable($from->setTimezone($tz)->format('Y-m-d')), 'date_immutable')
+            ->setParameter('b', new \DateTimeImmutable($to->setTimezone($tz)->format('Y-m-d')), 'date_immutable')->getResult() as $d) {
+            $directors[$d->getSlot()->getId() . '|' . $d->getDate()->format('Y-m-d')] = $d;
+        }
         $out = [];
         foreach ($this->slots->occurrences($from, $to, true) as $o) {
             $ymd = $o['start']->format('Y-m-d');
@@ -52,6 +61,9 @@ final class PlanningService
                 'cancelled' => $o['plan']['cancelled'], 'lanes' => $lanes,
                 'exceptions' => array_map(fn ($x) => ['id' => $x->getId(), 'label' => $x->getLabel(), 'rule' => $x->describe(), 'cancelled' => $x->isCancelled(), 'punctual' => $x->isPunctual()], $o['plan']['overrides']),
             ];
+            $dp = $directors[$o['slot']->getId() . '|' . $ymd] ?? null;
+            // lien de partage (sans compte) : le nom seulement
+            $occ['director'] = $dp ? ($me ? DirectorController::present($dp) : ['name' => $dp->getUser()->getName()]) : null;
             if ($tanks) $occ['tanks'] = (object) ($counts[$o['slot']->getId()][$ymd] ?? []);
             $out[] = $occ;
         }

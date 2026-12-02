@@ -5,6 +5,7 @@ import AppDialog from '../components/AppDialog.vue'
 import TankDialog from '../components/TankDialog.vue'
 import PlanningTable from '../components/PlanningTable.vue'
 import ShareDialog from '../components/ShareDialog.vue'
+import DirectorDialog from '../components/DirectorDialog.vue'
 import { download, get, put } from '../api'
 import { useAuth } from '../stores/auth'
 import { useToast } from '../stores/toast'
@@ -57,8 +58,15 @@ async function exportPdf() {
 }
 
 const isMine = (o: PlanningOccurrence) => o.lanes.some((l) => l.sections.some((x) => x.mine))
-const rows = computed(() => (data.value?.occurrences ?? []).filter((o) => !onlyMine.value || isMine(o)))
 const isPast = (o: PlanningOccurrence) => new Date(o.end) < new Date()
+// ---------- directeur de plongée
+/** Dates à venir de la période sans DP (créneaux non annulés). */
+const noDirector = computed(() => (data.value?.occurrences ?? []).filter((o) => !o.cancelled && !isPast(o) && !o.director))
+const onlyNoDp = ref(false)
+watch(noDirector, (l) => { if (!l.length) onlyNoDp.value = false })
+const dp = ref<{ open: boolean; o: PlanningOccurrence | null }>({ open: false, o: null })
+const openDirector = (o: PlanningOccurrence) => (dp.value = { open: true, o })
+const rows = computed(() => (onlyNoDp.value ? noDirector.value : (data.value?.occurrences ?? [])).filter((o) => !onlyMine.value || isMine(o)))
 const tankSectionsOf = (o: PlanningOccurrence) => {
   const m = new Map<number, PlanningLane['sections'][number]>()
   for (const l of o.lanes) for (const x of l.sections) if (x.usesTanks) m.set(x.id, x)
@@ -149,7 +157,8 @@ const editTitle = computed(() => {
   <section v-if="myNext.length" class="card mine">
     <div class="card-head"><h2><AppIcon name="star" :size="17" /> Mes lignes</h2></div>
     <div v-for="x in myNext" :key="x.o.date + x.o.slotId" class="mine-row">
-      <span class="when">{{ dayShort(x.o.start) }} · {{ time(x.o.start) }}–{{ time(x.o.end) }}</span>
+      <span class="when">{{ dayShort(x.o.start) }} · {{ time(x.o.start) }}–{{ time(x.o.end) }}
+        <span class="dp-chip" :class="{ none: !x.o.director }">{{ x.o.director ? `DP : ${x.o.director.userId === auth.user?.id ? 'vous' : x.o.director.name}` : 'DP à pourvoir' }}</span></span>
       <span class="row" style="gap:.3rem">
         <span v-for="l in x.lanes" :key="l.laneId" class="chip" :style="chipStyle(l.sections.find((y) => y.mine)!.color)">{{ l.pool }} · {{ l.lane }}<template v-if="l.sections.length > 1"> (partagée)</template></span>
       </span>
@@ -169,9 +178,15 @@ const editTitle = computed(() => {
     <button v-if="auth.isReferent" class="btn btn-secondary btn-sm" @click="shareOpen = true"><AppIcon name="users" :size="15" /> Partager</button>
   </div>
   <p class="muted small hint">
-    <template v-if="auth.isReferent">Cliquez sur une case pour la modifier ce jour-là · sur une date pour annuler le créneau.</template>
+    <template v-if="auth.isReferent">Cliquez sur une case pour la modifier ce jour-là · sur une date pour annuler le créneau · sur « DP » pour inscrire le directeur de plongée.</template>
     <template v-else>Cliquez sur une case pour voir les bouteilles de la section (modifiables pour vos sections).</template>
   </p>
+
+  <div v-if="noDirector.length" class="alert alert-warn nodp">
+    <AppIcon name="alert" />
+    <span><strong>{{ noDirector.length }} date{{ noDirector.length > 1 ? 's' : '' }} à venir sans directeur de plongée</strong> {{ mode === 'week' ? 'cette semaine' : 'ce mois-ci' }}.<template v-if="auth.isReferent"> Cliquez sur « DP à pourvoir » pour en inscrire un.</template></span>
+    <button class="btn btn-secondary btn-sm" @click="onlyNoDp = !onlyNoDp">{{ onlyNoDp ? 'Afficher toutes les dates' : 'Afficher seulement ces dates' }}</button>
+  </div>
 
   <div v-if="loading && !data" class="card empty">Chargement…</div>
   <div v-else-if="data && !data.occurrences.length" class="card empty">
@@ -179,8 +194,8 @@ const editTitle = computed(() => {
     <template v-if="auth.isReferent">Définissez les créneaux et leur plan habituel dans <router-link to="/slots">Créneaux</router-link>.</template>
   </div>
   <div v-else-if="data && !rows.length" class="card empty"><strong>Aucune ligne pour vos sections</strong>Décochez « Seulement mes sections » pour tout voir.</div>
-  <PlanningTable v-else-if="data" :occurrences="rows" :columns-from="data.occurrences" :editable="auth.isReferent" show-tanks
-    @cell="onCell" @date="(o) => openEdit(o, null)" @tanks="openTanks" />
+  <PlanningTable v-else-if="data" :occurrences="rows" :columns-from="data.occurrences" :editable="auth.isReferent" :director-editable="auth.isReferent" show-tanks
+    @director="openDirector" @cell="onCell" @date="(o) => openEdit(o, null)" @tanks="openTanks" />
 
   <!-- Modification d'une case / d'un créneau à une date (référents) -->
   <AppDialog v-model="edit.open" :title="editTitle">
@@ -211,6 +226,7 @@ const editTitle = computed(() => {
   </AppDialog>
 
   <ShareDialog v-if="auth.isReferent" v-model="shareOpen" />
+  <DirectorDialog v-if="auth.isReferent" v-model="dp.open" :occurrence="dp.o" @saved="load" />
   <TankDialog v-if="tank.open" v-model="tank.open" :slot-id="tank.slotId" :date="tank.date" :section-id="tank.sectionId" :can-edit="tank.canEdit" :time="tank.time" @changed="load" />
 </template>
 
@@ -227,6 +243,10 @@ const editTitle = computed(() => {
 .mine-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; padding: .35rem 0; border-top: 1px dashed #d6ecdf }
 .mine-row:first-of-type { border-top: 0 }
 .mine-row .when { font-weight: 600; min-width: 170px }
+.nodp { align-items: center; margin: 0 0 .6rem; flex-wrap: wrap }
+.nodp span { flex: 1; min-width: 220px }
+.dp-chip { display: inline-block; margin-left: .4rem; padding: .05rem .45rem; border-radius: 99px; font-size: .75rem; font-weight: 700; background: var(--primary-50); color: var(--primary-600); vertical-align: middle }
+.dp-chip.none { background: #fff8e6; color: #7a4e00; box-shadow: inset 0 0 0 1px #f0c36b }
 .choices { display: flex; flex-wrap: wrap; gap: .4rem }
 .choice { border: 2px solid var(--line); border-radius: 8px; padding: .45rem .8rem; cursor: pointer; font-weight: 600; background: #fff; font: inherit }
 .choice.on { border-color: var(--primary); background: var(--primary-50) }

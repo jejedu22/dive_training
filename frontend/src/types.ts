@@ -47,6 +47,8 @@ export interface PlanningOccurrence {
   slotId: number; label: string; date: string; start: string; end: string; cancelled: boolean
   lanes: PlanningLane[]; exceptions: ExceptionRef[]
   tanks?: Record<string, number> // sectionId -> nombre de bouteilles (absent sur un lien de partage)
+  /** Directeur de plongée de la date (lien de partage : le nom seulement). */
+  director?: Director | null
 }
 export interface Planning { mySectionIds: number[]; occurrences: PlanningOccurrence[] }
 export interface PresenceList {
@@ -123,3 +125,4 @@ export interface CurriculumDetail extends Omit<CurriculumMeta, 'enrolments'> {
   definition: MftCurriculum
   usage: { enrolments: number; skills: Record<string, number>; modules: Record<string, number>; requirements: Record<string, number> }
 }
+export interface Director { userId?: number; name: string; level?: string | null; note?: string | null; assignedBy?: string | null; assignedAt?: string }

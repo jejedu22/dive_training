@@ -73,7 +73,9 @@ final class PlanningPdf
             // étiquettes des exceptions nommées (pas celle des modifications case par case)
             $named = array_filter($o['exceptions'], fn ($x) => empty($x['punctual']));
             $exc = $named ? '<div class="exc">* ' . $e(implode(', ', array_map(fn ($x) => $x['label'] ?? 'modifié', $named))) . '</div>' : '';
-            $rows .= sprintf('<tr><td class="when"><b>%s</b><br><span class="t">%s–%s</span>%s</td>', $e(ucfirst($fmt->format($start))), $time($o['start']), $time($o['end']), $exc);
+            // directeur de plongée, sous l'horaire
+            $dp = empty($o['cancelled']) ? (!empty($o['director']) ? '<div class="dp">DP : ' . $e($o['director']['name']) . '</div>' : '<div class="dp none">DP à pourvoir</div>') : '';
+            $rows .= sprintf('<tr><td class="when"><b>%s</b><br><span class="t">%s–%s</span>%s%s</td>', $e(ucfirst($fmt->format($start))), $time($o['start']), $time($o['end']), $dp, $exc);
             if ($o['cancelled']) {
                 $rows .= sprintf('<td class="cancel" colspan="%d">Créneau annulé</td></tr>', $laneCount);
                 continue;
@@ -122,6 +124,8 @@ th { background: #f2f5f8; color: #5d6a78; font-weight: bold; padding: 1.5mm 1mm;
 th.pool { background: #e7f1f9; color: #08568a }
 td.when, th.when { width: 26mm; text-align: left; padding: .4mm 2mm; line-height: 1.1 }
 td.when .t { color: #5d6a78; font-size: 7.5pt }
+td.when .dp { font-size: 6.8pt; color: #0b4f7c; font-weight: bold; margin-top: .4mm }
+td.when .dp.none { color: #b87500 }
 td.when .exc { color: #8a6100; font-size: 6.5pt; margin-top: .5mm }
 td.sec { height: 6.2mm; font-weight: bold; font-size: 7.5pt; padding: 0 .8mm }
 td.shared { height: 6.2mm; padding: 0; vertical-align: top; font-weight: bold; font-size: 7pt }

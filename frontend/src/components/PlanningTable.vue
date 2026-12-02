@@ -14,8 +14,9 @@ const props = withDefaults(defineProps<{
   columnsFrom?: PlanningOccurrence[]     // pour les colonnes et la légende (par défaut : occurrences)
   editable?: boolean                     // référent : cases et dates cliquables pour modifier
   showTanks?: boolean                    // colonne Bouteilles
-}>(), { editable: false, showTanks: false })
-const emit = defineEmits<{ cell: [o: PlanningOccurrence, lane: PlanningLane | null]; date: [o: PlanningOccurrence]; tanks: [o: PlanningOccurrence, s: PlanningLane['sections'][number]] }>()
+  directorEditable?: boolean             // référent : clic sur le DP pour l'inscrire
+}>(), { editable: false, showTanks: false, directorEditable: false })
+const emit = defineEmits<{ cell: [o: PlanningOccurrence, lane: PlanningLane | null]; date: [o: PlanningOccurrence]; director: [o: PlanningOccurrence]; tanks: [o: PlanningOccurrence, s: PlanningLane['sections'][number]] }>()
 
 const source = computed(() => props.columnsFrom ?? props.occurrences)
 const columns = computed(() => {
@@ -86,6 +87,15 @@ const title = (c: { lane: string }, l: PlanningLane | null) =>
           <th class="sticky when" :class="{ clickable: editable }" @click="editable && emit('date', o)">
             <span class="d">{{ dayShort(o.start) }}</span>
             <span class="t">{{ time(o.start) }}–{{ time(o.end) }}</span>
+            <!-- Directeur de plongée, sous l'horaire -->
+            <template v-if="!o.cancelled && o.director !== undefined">
+              <component :is="directorEditable ? 'button' : 'span'" class="dp" :class="{ none: !o.director, clickable: directorEditable }"
+                :title="o.director ? `Directeur de plongée : ${o.director.name}${o.director.note ? ` — ${o.director.note}` : ''}` : 'Aucun directeur de plongée'"
+                @click.stop="directorEditable && emit('director', o)">
+                <template v-if="o.director">DP · {{ o.director.name }}<small v-if="o.director.level">&nbsp;{{ o.director.level }}</small></template>
+                <template v-else>{{ directorEditable ? '+ DP à pourvoir' : 'DP à pourvoir' }}</template>
+              </component>
+            </template>
             <span v-for="x in o.exceptions.filter((y) => !y.punctual)" :key="x.id" class="flag" :title="`${x.label ?? 'Exception'} : ${x.rule}`">⚑ {{ x.label ?? 'modifié' }}</span>
           </th>
           <td v-if="o.cancelled" :colspan="laneCount + (showTanks ? 1 : 0)" class="cancel-cell">Créneau annulé</td>
@@ -133,6 +143,13 @@ thead .sticky { z-index: 3; background: #f7f9fb }
 .when .d { display: block; font-weight: 700; color: var(--text) }
 .when .d::first-letter { text-transform: uppercase }
 .when .t { display: block; color: var(--muted); font-size: .78rem }
+.when .dp { display: inline-block; margin-top: .25rem; padding: .08rem .45rem; border-radius: 99px; border: 0; font: inherit; font-size: .72rem; font-weight: 700;
+  background: var(--primary-50); color: var(--primary-600); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left }
+.when .dp small { font-size: .65rem; opacity: .75 }
+.when .dp.none { background: #fff8e6; color: #7a4e00; box-shadow: inset 0 0 0 1px #f0c36b }
+.when .dp.clickable { cursor: pointer }
+.when .dp.clickable:hover { box-shadow: inset 0 0 0 2px var(--primary-100) }
+.when .dp.none.clickable:hover { box-shadow: inset 0 0 0 2px #e0a73a }
 .when .flag { display: block; color: #8a6100; font-size: .72rem; font-weight: 600 }
 .when.clickable { cursor: pointer }
 .when.clickable:hover { background: var(--primary-50) }
