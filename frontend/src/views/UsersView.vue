@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import AppIcon from '../components/AppIcon.vue'
 import AppDialog from '../components/AppDialog.vue'
 import UserAvatar from '../components/UserAvatar.vue'
+import ImportUsersDialog from '../components/ImportUsersDialog.vue'
 import { get, post, put } from '../api'
 import { useAuth } from '../stores/auth'
 import { useToast } from '../stores/toast'
@@ -58,6 +59,8 @@ async function copy(text: string, what = 'Copié') {
 }
 const credentials = (email: string, password: string) =>
   `Dive Training — ${location.origin}\nIdentifiant : ${email}\nMot de passe : ${password}\n(à changer dans « Mon compte » après la première connexion)`
+
+const importOpen = ref(false)
 
 // --- Création
 const createOpen = ref(false)
@@ -148,7 +151,10 @@ async function toggle(u: User) {
 <template>
   <div class="page-head">
     <div><h1>Comptes</h1><p>{{ counts.active }} compte{{ counts.active > 1 ? 's' : '' }} actif{{ counts.active > 1 ? 's' : '' }} sur {{ counts.total }}. Seuls les encadrants ont un compte ; les élèves sont des fiches dans les sections.</p></div>
-    <button class="btn" @click="openCreate"><AppIcon name="plus" /> Nouveau compte</button>
+    <div class="row">
+      <button class="btn btn-secondary" @click="importOpen = true"><AppIcon name="download" :size="16" /> Importer (CSV, Excel)</button>
+      <button class="btn" @click="openCreate"><AppIcon name="plus" /> Nouveau compte</button>
+    </div>
   </div>
 
   <div class="card filters">
@@ -190,6 +196,8 @@ async function toggle(u: User) {
     </article>
     <div v-if="!filtered.length" class="card empty"><strong>Aucun compte</strong>ne correspond à la recherche.</div>
   </div>
+
+  <ImportUsersDialog v-model="importOpen" @imported="load" />
 
   <!-- Création -->
   <AppDialog v-model="createOpen" :title="created ? 'Compte créé' : 'Nouveau compte'">

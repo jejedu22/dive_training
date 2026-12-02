@@ -2,7 +2,7 @@
 namespace App\Controller;
 
 use App\Entity\{Section, User};
-use App\Service\{Presenter, UserManager};
+use App\Service\{Presenter, UserImporter, UserManager};
 use App\Training\Mft;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\{JsonResponse, Request};
@@ -36,6 +36,20 @@ class UserController extends ApiController
         $this->applyTraining($user, $d);
         $em->flush();
         return $this->json(Presenter::user($user), 201);
+    }
+
+    /**
+     * Import de comptes depuis un tableur (lu par le navigateur) : {"rows":[{line, email, name, phone, level, role, tsi, sections}],
+     * "update": false, "dryRun": true}. 50 lignes au plus par appel (le navigateur envoie par lots).
+     */
+    #[Route('/import', methods: 'POST')]
+    public function import(Request $req, UserImporter $importer): JsonResponse
+    {
+        $d = $this->body($req);
+        $rows = array_values(array_filter((array) ($d['rows'] ?? []), 'is_array'));
+        if (!$rows) throw new BadRequestHttpException('Aucune ligne à importer');
+        if (count($rows) > UserImporter::MAX_ROWS) throw new BadRequestHttpException(sprintf('%d lignes au plus par envoi', UserImporter::MAX_ROWS));
+        return $this->json($importer->import($rows, (bool) ($d['update'] ?? false), (bool) ($d['dryRun'] ?? true), $this->getUser()));
     }
 
     /** {"name"?, "email"?, "phone"?, "roles"?, "active"?, "password"?, "level"?: "E1"…"E4"|null, "tsi"?, "canIssue"?} */
