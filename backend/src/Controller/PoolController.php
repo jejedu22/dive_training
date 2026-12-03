@@ -9,7 +9,7 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-/** Bassins et lignes d'eau. Lecture : tous les encadrants. Modification : référents. */
+/** Bassins et lignes d'eau. Lecture : tous les encadrants. Modification : droit Planning. */
 class PoolController extends ApiController
 {
     #[Route('/api/pools', methods: 'GET')]
@@ -19,7 +19,7 @@ class PoolController extends ApiController
     }
 
     /** Crée un bassin avec ses lignes d'eau : {"name":"Fosse","lanes":[{"name":"Ligne 1","maxDepth":20}]} */
-    #[Route('/api/pools', methods: 'POST'), IsGranted('ROLE_REFERENT')]
+    #[Route('/api/pools', methods: 'POST'), IsGranted('ROLE_PLANNING')]
     public function create(Request $req, EntityManagerInterface $em): JsonResponse
     {
         $d = $this->body($req);
@@ -33,7 +33,7 @@ class PoolController extends ApiController
     }
 
     /** Renomme un bassin : {"name":"Fosse 20 m"} */
-    #[Route('/api/pools/{id}', methods: 'PUT', requirements: ['id' => '\d+']), IsGranted('ROLE_REFERENT')]
+    #[Route('/api/pools/{id}', methods: 'PUT', requirements: ['id' => '\d+']), IsGranted('ROLE_PLANNING')]
     public function update(Pool $pool, Request $req, EntityManagerInterface $em): JsonResponse
     {
         $d = $this->body($req);
@@ -43,7 +43,7 @@ class PoolController extends ApiController
     }
 
     /** Supprime un bassin et ses lignes (ainsi que leurs attributions dans les créneaux). */
-    #[Route('/api/pools/{id}', methods: 'DELETE', requirements: ['id' => '\d+']), IsGranted('ROLE_REFERENT')]
+    #[Route('/api/pools/{id}', methods: 'DELETE', requirements: ['id' => '\d+']), IsGranted('ROLE_PLANNING')]
     public function delete(Pool $pool, EntityManagerInterface $em): JsonResponse
     {
         $em->remove($pool);
@@ -51,7 +51,7 @@ class PoolController extends ApiController
         return $this->json(null, 204);
     }
 
-    #[Route('/api/pools/{id}/lanes', methods: 'POST', requirements: ['id' => '\d+']), IsGranted('ROLE_REFERENT')]
+    #[Route('/api/pools/{id}/lanes', methods: 'POST', requirements: ['id' => '\d+']), IsGranted('ROLE_PLANNING')]
     public function addLane(Pool $pool, Request $req, EntityManagerInterface $em): JsonResponse
     {
         $d = $this->body($req);
@@ -71,7 +71,7 @@ class PoolController extends ApiController
     }
 
     /** Ordre des lignes du bassin : {"laneIds":[3,1,2]} (toutes les lignes du bassin). */
-    #[Route('/api/pools/{id}/lanes/order', methods: 'PUT', requirements: ['id' => '\d+']), IsGranted('ROLE_REFERENT')]
+    #[Route('/api/pools/{id}/lanes/order', methods: 'PUT', requirements: ['id' => '\d+']), IsGranted('ROLE_PLANNING')]
     public function order(Pool $pool, Request $req, EntityManagerInterface $em): JsonResponse
     {
         $ids = $this->body($req)['laneIds'] ?? null;
@@ -86,7 +86,7 @@ class PoolController extends ApiController
     }
 
     /** Modifie une ligne : {"name":"Ligne 1 (lente)","maxDepth":4.5} */
-    #[Route('/api/lanes/{id}', methods: 'PUT', requirements: ['id' => '\d+']), IsGranted('ROLE_REFERENT')]
+    #[Route('/api/lanes/{id}', methods: 'PUT', requirements: ['id' => '\d+']), IsGranted('ROLE_PLANNING')]
     public function updateLane(Lane $lane, Request $req, EntityManagerInterface $em): JsonResponse
     {
         $d = $this->body($req);
@@ -97,7 +97,7 @@ class PoolController extends ApiController
     }
 
     /** Supprime une ligne (et ses attributions dans les créneaux). */
-    #[Route('/api/lanes/{id}', methods: 'DELETE', requirements: ['id' => '\d+']), IsGranted('ROLE_REFERENT')]
+    #[Route('/api/lanes/{id}', methods: 'DELETE', requirements: ['id' => '\d+']), IsGranted('ROLE_PLANNING')]
     public function deleteLane(Lane $lane, EntityManagerInterface $em): JsonResponse
     {
         $lane->getPool()->removeLane($lane);

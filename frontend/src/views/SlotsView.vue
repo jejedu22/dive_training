@@ -163,7 +163,7 @@ const validity = (s: ClubSlot) =>
       <h1>Créneaux du club</h1>
       <p>Quand le club a la piscine, quelles lignes d'eau sont ouvertes, et à quelle section chacune est attribuée.</p>
     </div>
-    <button v-if="auth.isReferent && !showForm" class="btn" @click="openNew"><AppIcon name="plus" /> Nouveau créneau</button>
+    <button v-if="auth.isPlanner && !showForm" class="btn" @click="openNew"><AppIcon name="plus" /> Nouveau créneau</button>
   </div>
 
   <form v-if="showForm" id="slot-form" class="card form-card" @submit.prevent="save">
@@ -233,7 +233,7 @@ const validity = (s: ClubSlot) =>
           </p>
           <p class="muted small" style="margin:.3rem 0 0">Bassins : {{ poolsSummary(s) || 'aucun' }}</p>
         </div>
-        <div v-if="auth.isReferent" class="row">
+        <div v-if="auth.isPlanner" class="row">
           <button class="btn btn-secondary btn-sm" @click="edit(s)"><AppIcon name="edit" :size="15" /> Modifier</button>
           <button class="btn btn-danger btn-sm btn-icon" title="Supprimer" @click="remove(s)"><AppIcon name="trash" :size="15" /></button>
         </div>
@@ -246,7 +246,7 @@ const validity = (s: ClubSlot) =>
           <div class="plan-pool">{{ g.pool.name }}</div>
           <div v-for="l in g.lanes" :key="l.id" class="plan-row">
             <span>{{ l.name }}</span>
-            <LaneSectionsPicker v-if="auth.isReferent && plans[s.id]" v-model="plans[s.id][l.id]" :sections="sections" />
+            <LaneSectionsPicker v-if="auth.isPlanner && plans[s.id]" v-model="plans[s.id][l.id]" :sections="sections" />
             <span v-else-if="savedOf(s, l.id).length" class="row" style="gap:.25rem">
               <span v-for="a in s.allocations.filter((x) => x.laneId === l.id)" :key="a.sectionId" class="chip" :style="chipStyle(a.color)">{{ a.section }}</span>
             </span>
@@ -254,7 +254,7 @@ const validity = (s: ClubSlot) =>
           </div>
         </template>
       </div>
-      <div v-if="auth.isReferent && planDirty(s)" class="row" style="margin-top:.75rem">
+      <div v-if="auth.isPlanner && planDirty(s)" class="row" style="margin-top:.75rem">
         <button class="btn btn-ok" @click="savePlan(s)"><AppIcon name="check" /> Enregistrer le plan</button>
         <button class="btn btn-secondary" @click="load">Annuler</button>
       </div>
@@ -262,7 +262,7 @@ const validity = (s: ClubSlot) =>
       <div class="exceptions">
         <div class="block-title row" style="justify-content:space-between">
           <span>Exceptions <small>— dates où le plan habituel change</small></span>
-          <button v-if="auth.isReferent" class="btn btn-secondary btn-sm" @click="openOverride(s)"><AppIcon name="plus" :size="15" /> Ajouter une exception</button>
+          <button v-if="auth.isPlanner" class="btn btn-secondary btn-sm" @click="openOverride(s)"><AppIcon name="plus" :size="15" /> Ajouter une exception</button>
         </div>
         <p v-if="!s.overrides.length" class="muted small">Aucune : le plan habituel s'applique à chaque occurrence.</p>
         <div v-for="o in s.overrides" :key="o.id" class="exception" :class="{ cancelled: o.cancelled }">
@@ -272,7 +272,7 @@ const validity = (s: ClubSlot) =>
             <small v-if="o.kind === 'monthly' && (o.validFrom || o.validUntil)" class="muted">{{ o.validFrom ? `du ${dateFr(o.validFrom)}` : '' }} {{ o.validUntil ? `au ${dateFr(o.validUntil)}` : '' }}</small>
             <div class="muted small">{{ overrideSummary(o) }}</div>
           </div>
-          <div v-if="auth.isReferent" class="row">
+          <div v-if="auth.isPlanner" class="row">
             <button class="btn btn-ghost btn-icon btn-sm" title="Modifier" @click="openOverride(s, o)"><AppIcon name="edit" :size="15" /></button>
             <button class="btn btn-ghost btn-icon btn-sm" title="Supprimer" @click="removeOverride(o)"><AppIcon name="trash" :size="15" /></button>
           </div>

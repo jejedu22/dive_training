@@ -27,7 +27,7 @@ class UserController extends ApiController
             $em->getRepository(User::class)->findBy([], ['name' => 'ASC'])));
     }
 
-    /** {"email","name","password","roles":["ROLE_REFERENT"]} */
+    /** {"email","name","password","roles":["ROLE_PLANNING","ROLE_TRAINING"]} (ROLE_ADMIN, ROLE_VIEWER) */
     #[Route('', methods: 'POST')]
     public function create(Request $req, UserManager $users, EntityManagerInterface $em): JsonResponse
     {

@@ -7,7 +7,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
  * Import de comptes encadrants depuis un tableau (CSV / Excel lu par le navigateur).
- * Chaque ligne : email, name, phone?, level? (E1-E4, initiateur, MF1, MF2), role? (encadrant, référent, administrateur),
+ * Chaque ligne : email, name, phone?, level? (E1-E4, initiateur, MF1, MF2), role? (encadrant, planning, pédagogie, administrateur, consultation — plusieurs possibles ; « référent » = planning + pédagogie),
  * tsi? (oui/non), dp? (oui/non : peut être directeur de plongée), sections? (noms séparés par « ; » ou « , »).
  * dryRun : vérifie tout sans rien enregistrer. Sinon crée les comptes (mot de passe provisoire généré, renvoyé une seule fois)
  * et, si $update, met à jour les comptes existants (nom, téléphone, niveau, TSI, rôle, sections ajoutées).
@@ -117,17 +117,24 @@ final class UserImporter
         return $map[$v];
     }
 
-    /** null = non renseigné. */
+    /** null = non renseigné. Plusieurs droits séparés par « , », « ; », « + », « / » ou « et ». */
     private function roles(string $v): ?array
     {
         $v = $this->norm($v);
         if ($v === '') return null;
-        return match (true) {
-            in_array($v, ['encadrant', 'moniteur', 'instructeur'], true) => [],
-            in_array($v, ['referent', 'referente'], true) => ['ROLE_REFERENT'],
-            in_array($v, ['admin', 'administrateur', 'administratrice'], true) => ['ROLE_ADMIN'],
-            default => throw new \InvalidArgumentException("Rôle inconnu : $v (encadrant, référent ou administrateur)"),
-        };
+        $roles = [];
+        foreach (preg_split('/\s*[,;+\/]\s*|\s+et\s+/', $v) as $part) {
+            $roles = [...$roles, ...match (true) {
+                in_array($part, ['encadrant', 'encadrante', 'moniteur', 'instructeur', ''], true) => [],
+                in_array($part, ['planning', 'planification', 'piscine'], true) => ['ROLE_PLANNING'],
+                in_array($part, ['pedagogie', 'technique', 'responsable technique'], true) => ['ROLE_TRAINING'],
+                in_array($part, ['referent', 'referente'], true) => ['ROLE_PLANNING', 'ROLE_TRAINING'], // ancien rôle
+                in_array($part, ['admin', 'administrateur', 'administratrice', 'administration'], true) => ['ROLE_ADMIN'],
+                in_array($part, ['consultation', 'lecture', 'lecture seule'], true) => ['ROLE_VIEWER'],
+                default => throw new \InvalidArgumentException("Rôle inconnu : $part (encadrant, planning, pédagogie, administrateur, consultation)"),
+            }];
+        }
+        return array_values(array_unique($roles));
     }
 
     private function bool(mixed $v, string $label): ?bool

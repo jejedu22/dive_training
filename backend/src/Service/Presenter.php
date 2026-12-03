@@ -15,7 +15,7 @@ final class Presenter
             'id' => $u->getId(), 'email' => $u->getEmail(), 'name' => $u->getName(), 'phone' => $u->getPhone(),
             'avatarColor' => $u->getAvatarColor(),
             'level' => $u->getLevel(), 'tsi' => $u->isTsi(), 'canIssue' => $u->canIssue(), 'dp' => $u->isDp(),
-            'roles' => $u->getStoredRoles(), 'referent' => $u->isReferent(), 'admin' => $u->isAdmin(), 'active' => $u->isActive(),
+            'roles' => $u->getStoredRoles(), 'planning' => $u->canPlan(), 'training' => $u->canTeach(), 'admin' => $u->isAdmin(), 'viewer' => $u->isViewer(), 'active' => $u->isActive(),
             'createdAt' => $u->getCreatedAt()?->format(self::DATE), 'lastLoginAt' => $u->getLastLoginAt()?->format(self::DATE),
         ];
         if ($self) $data['preferences'] = $u->getPreferences();
@@ -42,6 +42,7 @@ final class Presenter
         return [
             'id' => $s->getId(), 'name' => $s->getName(), 'targetLevel' => $s->getTargetLevel(), 'season' => $s->getSeason(), 'color' => $s->getColor(), 'usesTanks' => $s->usesTanks(),
             'instructors' => array_map([self::class, 'user'], $s->getInstructors()->getValues()),
+            'manager' => $s->getManager() ? ['id' => $s->getManager()->getId(), 'name' => $s->getManager()->getName()] : null,
             'divers' => array_map([self::class, 'diver'], $s->getDivers()->getValues()),
         ];
     }

@@ -21,17 +21,17 @@ final class TrainingService
         return array_values(array_filter($this->em->getRepository(Section::class)->findBy([], ['name' => 'ASC']), fn (Section $s) => $s->getDivers()->contains($d)));
     }
 
-    /** Évaluer un stagiaire : référents, ou encadrants d'une de ses sections. */
+    /** Évaluer un stagiaire : droit Pédagogie, ou encadrants d'une de ses sections. */
     public function canEvaluate(User $u, Diver $d): bool
     {
-        if ($u->isReferent()) return true;
+        if ($u->canTeach()) return true;
         foreach ($this->sectionsOf($d) as $s) if ($s->getInstructors()->contains($u)) return true;
         return false;
     }
 
     public function assertCanEvaluate(User $u, Diver $d): void
     {
-        if (!$this->canEvaluate($u, $d)) throw new AccessDeniedHttpException('Réservé aux encadrants des sections du stagiaire et aux référents');
+        if (!$this->canEvaluate($u, $d)) throw new AccessDeniedHttpException('Réservé aux encadrants des sections du stagiaire et au droit Pédagogie');
     }
 
     /** Dernière évaluation de chaque élément. @return array<string, Evaluation> */
@@ -303,10 +303,10 @@ final class TrainingService
         return $missing ? 'Il manque : ' . implode(', ', $missing) . '.' : null;
     }
 
-    /** Enregistrer la réussite à l'examen : référent, modules validés ou dispensés, stage initial et RIFA Plongée. */
+    /** Enregistrer la réussite à l'examen : droit Pédagogie, modules validés ou dispensés, stage initial et RIFA Plongée. */
     public function cannotRecordExam(User $u, Enrolment $e): ?string
     {
-        if (!$u->isReferent()) return 'Enregistrement du résultat de l\'examen réservé aux référents.';
+        if (!$u->canTeach()) return 'Enregistrement du résultat de l\'examen réservé au droit Pédagogie.';
         $missing = [];
         foreach (self::curriculumOf($e)['modules'] as $m) {
             $st = $e->getModules()[$m['key']] ?? [];

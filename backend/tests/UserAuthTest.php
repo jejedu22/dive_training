@@ -60,7 +60,7 @@ class UserAuthTest extends WebTestCase
         $this->assertSame(200, $code, json_encode($data));
         [, $me] = $this->call('GET', '/api/me', null, $data['token']);
         $this->assertTrue($me['admin']);
-        $this->assertTrue($me['referent']);
+        $this->assertTrue($me['planning'] && $me['training']);
     }
 
     public function testAdminManagesAccounts(): void
@@ -73,7 +73,7 @@ class UserAuthTest extends WebTestCase
         $this->assertSame(400, $code);
         [$code, $u] = $this->call('POST', '/api/users', ['email' => 'enc@club.fr', 'name' => 'Enc', 'password' => 'motdepasse'], $admin);
         $this->assertSame(201, $code);
-        $this->assertFalse($u['referent']);
+        $this->assertFalse($u['planning'] || $u['training']);
         [$code] = $this->call('POST', '/api/users', ['email' => 'ENC@club.fr', 'name' => 'Doublon', 'password' => 'motdepasse'], $admin);
         $this->assertSame(409, $code);
 
@@ -82,9 +82,9 @@ class UserAuthTest extends WebTestCase
         [$code] = $this->call('GET', '/api/users', null, $t['token']);
         $this->assertSame(403, $code);
 
-        // promotion en référent
-        [$code, $u] = $this->call('PUT', "/api/users/{$u['id']}", ['roles' => ['ROLE_REFERENT', 'ROLE_INVENTE']], $admin);
-        $this->assertSame(['ROLE_REFERENT'], $u['roles']);
+        // droit Planning
+        [$code, $u] = $this->call('PUT', "/api/users/{$u['id']}", ['roles' => ['ROLE_PLANNING', 'ROLE_INVENTE']], $admin);
+        $this->assertSame(['ROLE_PLANNING'], $u['roles']);
 
         // désactivation : la connexion ET le jeton déjà émis sont refusés
         $this->call('PUT', "/api/users/{$u['id']}", ['active' => false], $admin);

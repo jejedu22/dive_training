@@ -7,7 +7,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\{InputArgument, InputInterface};
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand(name: 'app:user:create', description: 'Crée un encadrant. Rôles possibles : ROLE_REFERENT, ROLE_ADMIN')]
+#[AsCommand(name: 'app:user:create', description: 'Crée un encadrant. Droits possibles : ROLE_PLANNING, ROLE_TRAINING, ROLE_ADMIN, ROLE_VIEWER (consultation)')]
 class UserCreateCommand extends Command
 {
     public function __construct(private UserManager $users) { parent::__construct(); }

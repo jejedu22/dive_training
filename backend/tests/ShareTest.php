@@ -10,7 +10,7 @@ class ShareTest extends ApiTestCase
     {
         parent::setUp();
         $pool = $this->call('POST', '/api/pools', ['name' => 'Fosse', 'lanes' => [['name' => 'L1'], ['name' => 'L2']]], $this->ref)[1];
-        $n1 = $this->call('POST', '/api/sections', ['name' => 'Niveau 1'], $this->inst)[1]['id'];
+        $n1 = $this->sectionFor('Niveau 1')['id'];
         $this->slot = $this->call('POST', '/api/slots', ['label' => 'Entraînement', 'weekdays' => [1], 'startTime' => '20:00', 'endTime' => '22:00'], $this->ref)[1]['id'];
         $this->call('PUT', "/api/slots/{$this->slot}/allocations", ['allocations' => [['laneId' => $pool['lanes'][0]['id'], 'sectionIds' => [$n1]]]], $this->ref);
     }

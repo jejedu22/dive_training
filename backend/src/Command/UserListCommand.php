@@ -18,7 +18,7 @@ class UserListCommand extends Command
     {
         $rows = array_map(fn (User $u) => [
             $u->getEmail(), $u->getName(),
-            $u->isAdmin() ? 'administrateur' : ($u->isReferent() ? 'référent' : 'encadrant'),
+            $u->isViewer() ? 'consultation' : (implode(', ', array_filter([$u->isAdmin() ? 'administration' : null, $u->canPlan() ? 'planning' : null, $u->canTeach() ? 'pédagogie' : null])) ?: 'encadrant'),
             $u->isActive() ? 'actif' : 'DÉSACTIVÉ',
         ], $this->em->getRepository(User::class)->findBy([], ['email' => 'ASC']));
         if (!$rows) {

@@ -70,8 +70,8 @@ class AdminCommandsTest extends KernelTestCase
 
     public function testAdminIsCreatedWhenOnlyNonAdminAccountsExist(): void
     {
-        // Cas réel : un référent créé en ligne de commande avant la création automatique de l'admin
-        $this->cmd('app:user:create', ['email' => 'ref@club.fr', 'name' => 'Ref', 'password' => 'motdepasse', 'roles' => ['ROLE_REFERENT']]);
+        // Cas réel : un compte « planning » créé en ligne de commande avant la création automatique de l'admin
+        $this->cmd('app:user:create', ['email' => 'ref@club.fr', 'name' => 'Ref', 'password' => 'motdepasse', 'roles' => ['ROLE_PLANNING']]);
         $this->assertStringContainsString('Administrateur créé : admin@club.fr', $this->cmd('app:user:ensure-admin'));
         $this->assertTrue($this->login('admin@club.fr', 'secret123'));
         $this->assertStringContainsString('Administrateur admin@club.fr : OK', $this->cmd('app:user:ensure-admin'), 'idempotent');
@@ -79,7 +79,7 @@ class AdminCommandsTest extends KernelTestCase
 
     public function testExistingAccountIsPromotedWithoutChangingItsPassword(): void
     {
-        $this->cmd('app:user:create', ['email' => 'admin@club.fr', 'name' => 'Moi', 'password' => 'monmotdepasse', 'roles' => ['ROLE_REFERENT']]);
+        $this->cmd('app:user:create', ['email' => 'admin@club.fr', 'name' => 'Moi', 'password' => 'monmotdepasse', 'roles' => ['ROLE_PLANNING']]);
         $this->assertStringContainsString('est maintenant administrateur', $this->cmd('app:user:ensure-admin'));
         $this->assertTrue($this->login('admin@club.fr', 'monmotdepasse'));
     }

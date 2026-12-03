@@ -10,7 +10,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * Bouteilles par date et par section : les élèves de la section, et pour chacun s'il fait bouteille
- * sur ce créneau ce jour-là. Modifiable par les encadrants de la section et les référents.
+ * sur ce créneau ce jour-là. Modifiable par les encadrants de la section et le droit Planning.
  */
 class PresenceController extends ApiController
 {
@@ -30,8 +30,8 @@ class PresenceController extends ApiController
         [$slot, $date, $section] = $this->target($d, $em);
         /** @var User $me */
         $me = $this->getUser();
-        if (!$me->isReferent() && !$section->getInstructors()->contains($me)) {
-            throw new AccessDeniedHttpException('Réservé aux encadrants de la section et aux référents');
+        if (!$me->canPlan() && !$section->getInstructors()->contains($me)) {
+            throw new AccessDeniedHttpException('Réservé aux encadrants de la section et au droit Planning');
         }
         if (!$section->usesTanks()) throw new BadRequestHttpException('Cette section n\'utilise pas de bouteilles');
         $this->required($d, 'diverId');

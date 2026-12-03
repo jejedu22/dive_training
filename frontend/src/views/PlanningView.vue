@@ -84,7 +84,7 @@ const myNext = computed(() => myAll.value.slice(0, MY_MAX))
 // ---------- bouteilles
 const tank = ref({ open: false, slotId: 0, date: '', sectionId: 0, canEdit: false, time: '' })
 function openTanks(o: PlanningOccurrence, s: { id: number; mine: boolean }) {
-  tank.value = { open: true, slotId: o.slotId, date: o.date, sectionId: s.id, canEdit: auth.isReferent || s.mine, time: `${time(o.start)}–${time(o.end)}` }
+  tank.value = { open: true, slotId: o.slotId, date: o.date, sectionId: s.id, canEdit: auth.isPlanner || s.mine, time: `${time(o.start)}–${time(o.end)}` }
 }
 
 // ---------- modification ponctuelle (référents)
@@ -92,7 +92,7 @@ const edit = ref({ open: false, o: null as PlanningOccurrence | null, lane: null
 const MAX_SHARE = 2 // sections au plus sur une ligne
 function onCell(o: PlanningOccurrence, l: PlanningLane | null) {
   if (!l) return
-  if (auth.isReferent) openEdit(o, l)
+  if (auth.isPlanner) openEdit(o, l)
   else {
     const withTanks = l.sections.filter((x) => x.usesTanks)
     if (withTanks.length) openTanks(o, withTanks.find((x) => x.mine) ?? withTanks[0]) // ma section d'abord
@@ -176,26 +176,26 @@ const editTitle = computed(() => {
     <label class="check"><input v-model="onlyMine" type="checkbox" /> Seulement mes sections</label>
     <span class="spacer" />
     <button class="btn btn-secondary btn-sm" :disabled="exporting || !data?.occurrences.length" @click="exportPdf"><AppIcon name="download" :size="15" /> {{ exporting ? 'Export…' : 'PDF' }}</button>
-    <button v-if="auth.isReferent" class="btn btn-secondary btn-sm" @click="shareOpen = true"><AppIcon name="users" :size="15" /> Partager</button>
+    <button v-if="auth.isPlanner" class="btn btn-secondary btn-sm" @click="shareOpen = true"><AppIcon name="users" :size="15" /> Partager</button>
   </div>
   <p class="muted small hint">
-    <template v-if="auth.isReferent">Cliquez sur une case pour la modifier ce jour-là · sur une date pour annuler le créneau · sur « DP » pour inscrire le directeur de plongée.</template>
+    <template v-if="auth.isPlanner">Cliquez sur une case pour la modifier ce jour-là · sur une date pour annuler le créneau · sur « DP » pour inscrire le directeur de plongée.</template>
     <template v-else>Cliquez sur une case pour voir les bouteilles de la section (modifiables pour vos sections).</template>
   </p>
 
   <div v-if="noDirector.length" class="alert alert-warn nodp">
     <AppIcon name="alert" />
-    <span><strong>{{ noDirector.length }} date{{ noDirector.length > 1 ? 's' : '' }} à venir sans directeur de plongée</strong> {{ mode === 'week' ? 'cette semaine' : 'ce mois-ci' }}.<template v-if="auth.isReferent"> Cliquez sur « DP à pourvoir » pour en inscrire un.</template></span>
+    <span><strong>{{ noDirector.length }} date{{ noDirector.length > 1 ? 's' : '' }} à venir sans directeur de plongée</strong> {{ mode === 'week' ? 'cette semaine' : 'ce mois-ci' }}.<template v-if="auth.isPlanner"> Cliquez sur « DP à pourvoir » pour en inscrire un.</template></span>
     <button class="btn btn-secondary btn-sm" @click="onlyNoDp = !onlyNoDp">{{ onlyNoDp ? 'Afficher toutes les dates' : 'Afficher seulement ces dates' }}</button>
   </div>
 
   <div v-if="loading && !data" class="card empty">Chargement…</div>
   <div v-else-if="data && !data.occurrences.length" class="card empty">
     <strong>Aucun créneau du club sur cette période</strong>
-    <template v-if="auth.isReferent">Définissez les créneaux et leur plan habituel dans <router-link to="/slots">Créneaux</router-link>.</template>
+    <template v-if="auth.isPlanner">Définissez les créneaux et leur plan habituel dans <router-link to="/slots">Créneaux</router-link>.</template>
   </div>
   <div v-else-if="data && !rows.length" class="card empty"><strong>Aucune ligne pour vos sections</strong>Décochez « Seulement mes sections » pour tout voir.</div>
-  <PlanningTable v-else-if="data" :occurrences="rows" :columns-from="data.occurrences" :editable="auth.isReferent" :director-editable="auth.isReferent" show-tanks
+  <PlanningTable v-else-if="data" :occurrences="rows" :columns-from="data.occurrences" :editable="auth.isPlanner" :director-editable="auth.isPlanner" show-tanks
     @director="openDirector" @cell="onCell" @date="(o) => openEdit(o, null)" @tanks="openTanks" />
 
   <!-- Modification d'une case / d'un créneau à une date (référents) -->
@@ -226,8 +226,8 @@ const editTitle = computed(() => {
     </template>
   </AppDialog>
 
-  <ShareDialog v-if="auth.isReferent" v-model="shareOpen" />
-  <DirectorDialog v-if="auth.isReferent" v-model="dp.open" :occurrence="dp.o" @saved="load" />
+  <ShareDialog v-if="auth.isPlanner" v-model="shareOpen" />
+  <DirectorDialog v-if="auth.isPlanner" v-model="dp.open" :occurrence="dp.o" @saved="load" />
   <TankDialog v-if="tank.open" v-model="tank.open" :slot-id="tank.slotId" :date="tank.date" :section-id="tank.sectionId" :can-edit="tank.canEdit" :time="tank.time" @changed="load" />
 </template>
 

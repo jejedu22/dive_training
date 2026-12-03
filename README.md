@@ -3,18 +3,25 @@ Planning d'occupation des lignes d'eau du club de plongée : créneaux, plan hab
 
 Stack : Symfony 7 (API JWT) · Vue 3 + Vite + Pinia · PostgreSQL · Docker · Traefik. Proposition détaillée : [docs/PROPOSITION.md](docs/PROPOSITION.md).
 
-## Comptes et rôles
-Seuls les encadrants ont un compte (les élèves sont de simples fiches).
-- **Encadrant** : consulte le planning, gère ses sections (élèves), note les bouteilles.
-- **Référent** (`ROLE_REFERENT`) : + planifie (créneaux, plan habituel, exceptions, modifications ponctuelles), gère bassins et lignes d'eau.
-- **Administrateur** (`ROLE_ADMIN`) : + crée/désactive les comptes, change les rôles, réinitialise les mots de passe (menu « Comptes »).
+## Comptes et droits
+Les encadrants ont un compte, ainsi que, si besoin, des comptes de **consultation** (bureau). Les élèves sont de simples fiches.
+
+Droits dans l'application (cumulables) :
+- **Encadrant** (tout compte, sans case cochée) : consulte le planning et les DP, gère les élèves de ses sections, évalue leurs stagiaires, note les bouteilles.
+- **Planning** (`ROLE_PLANNING`) : créneaux, plan habituel, exceptions, cases du planning, bassins et lignes, directeurs de plongée (inscription, répartition), partage du planning, création des sections.
+- **Pédagogie** (`ROLE_TRAINING`) : tous les stagiaires, encadrants et responsables des sections, cursus, examens, annulation d'une délivrance.
+- **Administration** (`ROLE_ADMIN`) : comptes, import, « voir en tant que » ; et tous les autres droits.
+- **Consultation** (`ROLE_VIEWER`) : lecture seule, exclusif des autres droits (président, secrétaire…).
+
+Chaque section peut avoir un **responsable** (choisi par le droit Pédagogie) : il choisit les encadrants de sa section.
+Indépendamment des droits : **qualifications FFESSM** (niveau E1 à E4, TSI, DP) et **fonction au club** (président ou délégué : délivre le N1).
 
 **Premier compte** : renseignez `ADMIN_EMAIL` / `ADMIN_PASSWORD` dans `.env` ; au démarrage du backend, s'il n'existe aucun administrateur actif, ce compte est créé (ou, s'il existe déjà, promu administrateur sans changer son mot de passe). Ensuite tout se fait dans l'application.
 L'e-mail de connexion ignore majuscules et espaces. Chacun peut changer son mot de passe (clic sur son nom).
 
 En secours, en ligne de commande :
 ```
-docker compose exec backend php bin/console app:user:create jean@club.fr "Jean" 'motdepasse' ROLE_REFERENT
+docker compose exec backend php bin/console app:user:create jean@club.fr "Jean" 'motdepasse' ROLE_PLANNING ROLE_TRAINING
 docker compose exec backend php bin/console app:user:password jean@club.fr 'nouveaumotdepasse'
 ```
 
@@ -35,17 +42,17 @@ docker compose exec backend php bin/console app:admin:reset vous@club.fr 'nouvea
 ## Le planning des lignes d'eau
 L'application sert à **planifier l'occupation des lignes d'eau** : pour chaque créneau du club et chaque date, quelle section occupe quelle ligne. Les encadrants voient ainsi à quoi leurs sections ont accès.
 
-- **Créneaux** (référents) : jours et horaires où le club a la piscine (ex. lundi et mercredi 20:00–22:00), **bassins disponibles** (une case par bassin, puis les lignes à fermer si besoin), et **plan habituel** (ligne → section) valable à chaque occurrence.
+- **Créneaux** (droit Planning) : jours et horaires où le club a la piscine (ex. lundi et mercredi 20:00–22:00), **bassins disponibles** (une case par bassin, puis les lignes à fermer si besoin), et **plan habituel** (ligne → section) valable à chaque occurrence.
 - **Ligne partagée** : une ligne peut être attribuée à **deux sections** (« + partager… » dans le plan habituel et les exceptions, ou deux sections cochées dans le planning). Dans le planning, la case montre les deux sections l'une au-dessus de l'autre.
-- **Exceptions** (référents, dans Créneaux) : pour certaines dates le plan change.
+- **Exceptions** (droit Planning, dans Créneaux) : pour certaines dates le plan change.
   - Règle **chaque mois** (1er, 2e, 3e, 4e ou dernier lundi…, période facultative) ou **date précise** (l'emporte sur une règle mensuelle).
   - Créneau **annulé** ce jour-là, ou lignes **réattribuées** / **libérées** (« Tout le bassin → » pour aller vite).
   - Exemple : « le 1er lundi de chaque mois, Fosse → Apnée ».
 - **Planning** (page d'accueil) : un tableau, une ligne par date de créneau, une colonne par ligne d'eau, la case à la couleur de la section ; vue **Mois** (par défaut, semaines séparées par un bandeau) ou **Semaine** ; « Mes lignes » résume les prochaines dates de vos sections.
-  - **Référent** : clic sur une case pour la changer **ce jour-là seulement** (une section, libre, ou « comme d'habitude » ; option « tout le bassin ») ; clic sur la date pour **annuler / rétablir** le créneau ce jour-là.
-  - **Bouteilles** : clic sur une case de section (ou la colonne Bouteilles) : élèves de la section avec la case « bouteille » pour cette date. Modifiable par les encadrants de la section et les référents ; consultable par tous.
+  - **Droit Planning** : clic sur une case pour la changer **ce jour-là seulement** (une section, libre, ou « comme d'habitude » ; option « tout le bassin ») ; clic sur la date pour **annuler / rétablir** le créneau ce jour-là.
+  - **Bouteilles** : clic sur une case de section (ou la colonne Bouteilles) : élèves de la section avec la case « bouteille » pour cette date. Modifiable par les encadrants de la section et le droit Planning ; consultable par tous.
 - **Export PDF** : bouton « PDF » du planning (tous les comptes) : la semaine ou le mois affiché, en A4 paysage, aux couleurs des sections (un mois tient sur une page).
-- **Lien de partage** (référents, bouton « Partager ») : adresse publique `…/partage/<jeton>` pour consulter le planning **sans compte**, en lecture seule, sans élèves ni bouteilles, avec son propre bouton PDF. Nom et date d'expiration facultatifs ; « Révoquer » coupe l'accès immédiatement.
+- **Lien de partage** (droit Planning, bouton « Partager ») : adresse publique `…/partage/<jeton>` pour consulter le planning **sans compte**, en lecture seule, sans élèves ni bouteilles, avec son propre bouton PDF. Nom et date d'expiration facultatifs ; « Révoquer » coupe l'accès immédiatement.
 - **Sections** : nom (renommable avec le crayon ✎, ainsi que le niveau visé et la saison), couleur, encadrants, élèves, et **« utilise des bouteilles »** (oui par défaut). Une section sans bouteilles (apnée, nage…) n'apparaît pas dans la colonne Bouteilles du planning.
 - Les heures sont celles du club (`APP_TIMEZONE`, Europe/Paris par défaut), heure d'été comprise.
 

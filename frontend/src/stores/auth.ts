@@ -5,8 +5,13 @@ import type { Preferences, User } from '../types'
 export const useAuth = defineStore('auth', {
   state: () => ({ user: null as User | null }),
   getters: {
-    isReferent: (s) => !!s.user?.referent,
+    /** Droit Planning : créneaux, bassins, exceptions, DP, partage du planning. */
+    isPlanner: (s) => !!s.user?.planning,
+    /** Droit Pédagogie : tous les stagiaires, sections, cursus, examens. */
+    isPedagogue: (s) => !!s.user?.training,
     isAdmin: (s) => !!s.user?.admin,
+    /** Compte de consultation : lecture seule. */
+    isViewer: (s) => !!s.user?.viewer,
     /** Préférences de l'utilisateur (valeurs par défaut si non connecté). */
     prefs: (s): Preferences => s.user?.preferences ?? { homePage: 'planning', planningView: 'month', onlyMine: false },
   },
@@ -53,3 +58,10 @@ export const useAuth = defineStore('auth', {
     },
   },
 })
+
+/** Libellé des droits d'un compte : « Administrateur », « Planning · Pédagogie », « Encadrant », « Consultation ». */
+export function rolesLabel(u: { admin: boolean; planning: boolean; training: boolean; viewer: boolean }): string {
+  if (u.viewer) return 'Consultation'
+  if (u.admin) return 'Administrateur'
+  return [u.planning && 'Planning', u.training && 'Pédagogie'].filter(Boolean).join(' · ') || 'Encadrant'
+}

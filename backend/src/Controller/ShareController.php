@@ -12,7 +12,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Liens de partage du planning.
- * - Gestion (référents) : /api/share-links
+ * - Gestion (droit Planning) : /api/share-links
  * - Consultation publique, sans compte : /api/public/{token}, /planning, /pdf (lecture seule, sans élèves ni bouteilles)
  *
  * Sécurité : jeton aléatoire de 192 bits, révocable, date d'expiration et code d'accès facultatifs.
@@ -21,14 +21,14 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  */
 class ShareController extends ApiController
 {
-    #[Route('/api/share-links', methods: 'GET'), IsGranted('ROLE_REFERENT')]
+    #[Route('/api/share-links', methods: 'GET'), IsGranted('ROLE_PLANNING')]
     public function list(EntityManagerInterface $em): JsonResponse
     {
         return $this->json(array_map(fn (ShareLink $l) => $this->present($l), $em->getRepository(ShareLink::class)->findBy(['diver' => null], ['createdAt' => 'DESC'])));
     }
 
     /** {"label":"Piscine municipale","expiresAt":"2027-06-30"|null,"code":"1234"|null} */
-    #[Route('/api/share-links', methods: 'POST'), IsGranted('ROLE_REFERENT')]
+    #[Route('/api/share-links', methods: 'POST'), IsGranted('ROLE_PLANNING')]
     public function create(Request $req, EntityManagerInterface $em): JsonResponse
     {
         $d = $this->body($req);
@@ -49,7 +49,8 @@ class ShareController extends ApiController
     public function update(ShareLink $link, Request $req, EntityManagerInterface $em, TrainingService $training): JsonResponse
     {
         $u = $this->getUser();
-        if (!$u->isReferent() && !($link->getDiver() && $training->canEvaluate($u, $link->getDiver()))) throw $this->createAccessDeniedException('Réservé aux référents');
+        // lien du planning : droit Planning ; livret d'un stagiaire : ceux qui peuvent l'évaluer
+        if (!($link->getDiver() ? $training->canEvaluate($u, $link->getDiver()) : $u->canPlan())) throw $this->createAccessDeniedException('Vous ne pouvez pas gérer ce lien');
         $d = $this->body($req);
         if (array_key_exists('code', $d)) $link->setCode($this->code($d['code']));
         $em->flush();
@@ -61,7 +62,8 @@ class ShareController extends ApiController
     public function delete(ShareLink $link, EntityManagerInterface $em, TrainingService $training): JsonResponse
     {
         $u = $this->getUser();
-        if (!$u->isReferent() && !($link->getDiver() && $training->canEvaluate($u, $link->getDiver()))) throw $this->createAccessDeniedException('Réservé aux référents');
+        // lien du planning : droit Planning ; livret d'un stagiaire : ceux qui peuvent l'évaluer
+        if (!($link->getDiver() ? $training->canEvaluate($u, $link->getDiver()) : $u->canPlan())) throw $this->createAccessDeniedException('Vous ne pouvez pas gérer ce lien');
         $em->remove($link);
         $em->flush();
         return $this->json(null, 204);

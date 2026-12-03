@@ -23,7 +23,7 @@ class PoolEditTest extends WebTestCase
         $tool->dropDatabase();
         $tool->createSchema($em->getMetadataFactory()->getAllMetadata());
         $hasher = static::getContainer()->get(UserPasswordHasherInterface::class);
-        foreach ([['inst@x.fr', []], ['ref@x.fr', ['ROLE_REFERENT']]] as [$email, $roles]) {
+        foreach ([['inst@x.fr', []], ['ref@x.fr', ['ROLE_PLANNING']]] as [$email, $roles]) {
             $u = (new User())->setEmail($email)->setName($email)->setRoles($roles);
             $u->setPassword($hasher->hashPassword($u, 'pw'));
             $em->persist($u);

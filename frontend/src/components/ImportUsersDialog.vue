@@ -22,7 +22,7 @@ const FIELDS: { key: Field; label: string; aliases: string[] }[] = [
   { key: 'name', label: 'Nom complet', aliases: ['nom complet', 'nom et prenom', 'prenom nom', 'nom prenom', 'name', 'identite'] },
   { key: 'phone', label: 'Téléphone', aliases: ['telephone', 'tel', 'portable', 'mobile', 'phone', 'gsm'] },
   { key: 'level', label: 'Niveau (E1 à E4)', aliases: ['niveau', 'niveau encadrement', 'niveau d encadrement', 'encadrement', 'level', 'qualification'] },
-  { key: 'role', label: 'Rôle', aliases: ['role', 'fonction', 'droits'] },
+  { key: 'role', label: 'Droits', aliases: ['role', 'roles', 'fonction', 'droits', 'droit'] },
   { key: 'tsi', label: 'TSI', aliases: ['tsi', 'tuteur', 'tuteur de stage'] },
   { key: 'dp', label: 'DP (oui/non)', aliases: ['dp', 'directeur de plongee', 'directeur plongee'] },
   { key: 'sections', label: 'Sections', aliases: ['sections', 'section', 'groupes', 'groupe'] },
@@ -128,8 +128,8 @@ async function copyCredentials() {
   try { await navigator.clipboard.writeText(text); toast.ok('Identifiants copiés.') } catch { toast.show('Copie impossible : téléchargez le fichier.', 'info') }
 }
 function downloadTemplate() {
-  const csv = '\uFEFFNom;Prénom;E-mail;Téléphone;Niveau;Rôle;TSI;DP;Sections\r\n'
-    + 'Dubois;Claire;claire.dubois@exemple.fr;06 12 34 56 78;E4;Référent;oui;oui;"Niveau 1, Niveau 2"\r\n'
+  const csv = '\uFEFFNom;Prénom;E-mail;Téléphone;Niveau;Droits;TSI;DP;Sections\r\n'
+    + 'Dubois;Claire;claire.dubois@exemple.fr;06 12 34 56 78;E4;Planning + Pédagogie;oui;oui;"Niveau 1, Niveau 2"\r\n'
     + 'Leroy;Marc;marc.leroy@exemple.fr;;E1;Encadrant;non;non;Apnée\r\n'
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
   Object.assign(document.createElement('a'), { href: url, download: 'modele-import-comptes.csv' }).click()
@@ -150,7 +150,7 @@ function newImport() {
   <AppDialog v-model="open" title="Importer des comptes">
     <!-- 1. Fichier et colonnes -->
     <template v-if="step === 1">
-      <p class="muted small">Fichier <strong>CSV</strong> ou <strong>Excel (.xlsx)</strong> : une ligne d'en-têtes, puis une personne par ligne. Colonnes reconnues : nom, prénom (ou nom complet), e-mail, téléphone, niveau (E1 à E4, initiateur, MF1, MF2), rôle (encadrant, référent, administrateur), TSI (oui/non), DP (oui/non), sections (séparées par des virgules).</p>
+      <p class="muted small">Fichier <strong>CSV</strong> ou <strong>Excel (.xlsx)</strong> : une ligne d'en-têtes, puis une personne par ligne. Colonnes reconnues : nom, prénom (ou nom complet), e-mail, téléphone, niveau (E1 à E4, initiateur, MF1, MF2), droits (encadrant, planning, pédagogie, administrateur, consultation — plusieurs séparés par « + »), TSI (oui/non), DP (oui/non), sections (séparées par des virgules).</p>
       <div class="row">
         <label class="btn btn-secondary file"><AppIcon name="download" :size="16" style="transform:rotate(180deg)" /> Choisir un fichier
           <input type="file" accept=".csv,.xlsx,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" @change="onFile" /></label>
@@ -168,12 +168,12 @@ function newImport() {
         <h3 class="sub">Aperçu</h3>
         <div class="scroll">
           <table class="preview">
-            <thead><tr><th>Ligne</th><th>Nom</th><th>E-mail</th><th>Tél.</th><th>Niveau</th><th>Rôle</th><th>TSI</th><th>DP</th><th>Sections</th></tr></thead>
+            <thead><tr><th>Ligne</th><th>Nom</th><th>E-mail</th><th>Tél.</th><th>Niveau</th><th>Droits</th><th>TSI</th><th>DP</th><th>Sections</th></tr></thead>
             <tbody><tr v-for="r in rowsOut.slice(0, 5)" :key="r.line"><td>{{ r.line }}</td><td>{{ r.name }}</td><td>{{ r.email }}</td><td>{{ r.phone }}</td><td>{{ r.level }}</td><td>{{ r.role }}</td><td>{{ r.tsi }}</td><td>{{ r.dp }}</td><td>{{ r.sections }}</td></tr></tbody>
           </table>
         </div>
         <p v-if="rowsOut.length > 5" class="muted small">… et {{ rowsOut.length - 5 }} autre{{ rowsOut.length - 5 > 1 ? 's' : '' }}.</p>
-        <label class="check"><input v-model="update" type="checkbox" /> Mettre à jour les comptes existants (même e-mail) : nom, téléphone, niveau, TSI, DP, rôle, sections ajoutées</label>
+        <label class="check"><input v-model="update" type="checkbox" /> Mettre à jour les comptes existants (même e-mail) : nom, téléphone, niveau, TSI, DP, droits, sections ajoutées</label>
       </template>
     </template>
 

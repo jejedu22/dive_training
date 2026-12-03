@@ -10,7 +10,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Directeur de plongée (DP) des dates d'activité : un par date, inscrit par un référent,
+ * Directeur de plongée (DP) des dates d'activité : un par date, inscrit par le droit Planning,
  * choisi parmi les encadrants actifs de niveau E1 ou plus.
  */
 class DirectorController extends ApiController
@@ -18,7 +18,7 @@ class DirectorController extends ApiController
     public function __construct(private EntityManagerInterface $em, private SlotService $slots, private DirectorService $directors) {}
 
     /** Encadrants pouvant être DP : case « DP » cochée dans Comptes, niveau E1 à E4. */
-    #[Route('/api/directors/eligible', methods: 'GET'), IsGranted('ROLE_REFERENT')]
+    #[Route('/api/directors/eligible', methods: 'GET'), IsGranted('ROLE_PLANNING')]
     public function eligible(): JsonResponse
     {
         return $this->json(array_map(fn (User $u) => ['id' => $u->getId(), 'name' => $u->getName(), 'level' => $u->getLevel()], $this->directors->eligible()));
@@ -54,7 +54,7 @@ class DirectorController extends ApiController
      * Répartition automatique et équitable des DP :
      * {"from","to","userIds":[…] (défaut : tous les encadrants DP), "mode":"fill"|"redistribute", "dryRun":true}
      */
-    #[Route('/api/directors/auto', methods: 'POST'), IsGranted('ROLE_REFERENT')]
+    #[Route('/api/directors/auto', methods: 'POST'), IsGranted('ROLE_PLANNING')]
     public function auto(Request $req): JsonResponse
     {
         $d = $this->body($req);
@@ -75,7 +75,7 @@ class DirectorController extends ApiController
      * Inscrit (ou retire avec userId null) le DP d'une date : {"userId":3, "note"?, "repeatUntil"?: "2027-01-31"}.
      * repeatUntil : inscrit aussi le DP sur les dates suivantes du même créneau, même jour de la semaine, qui n'ont pas encore de DP.
      */
-    #[Route('/api/slots/{id}/dates/{date}/director', methods: 'PUT', requirements: ['id' => '\d+']), IsGranted('ROLE_REFERENT')]
+    #[Route('/api/slots/{id}/dates/{date}/director', methods: 'PUT', requirements: ['id' => '\d+']), IsGranted('ROLE_PLANNING')]
     public function assign(ClubSlot $slot, string $date, Request $req): JsonResponse
     {
         $day = $this->day($date);

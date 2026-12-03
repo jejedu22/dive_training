@@ -103,7 +103,7 @@ class AccountTest extends WebTestCase
 
         // sections encadrées visibles dans la liste
         $marie = $this->login('marie@club.fr');
-        $this->call('POST', '/api/sections', ['name' => 'Niveau 1'], $marie);
+        $this->call('POST', '/api/sections', ['name' => 'Niveau 1', 'managerId' => static::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->getRepository(\App\Entity\User::class)->findOneBy(['email' => 'marie@club.fr'])->getId()], $admin);
         [, $users] = $this->call('GET', '/api/users', null, $admin);
         $m = array_values(array_filter($users, fn ($u) => $u['name'] === 'Marie'))[0];
         $this->assertSame(['Niveau 1'], array_column($m['sections'], 'name'));

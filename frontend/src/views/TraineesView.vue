@@ -34,7 +34,7 @@ async function load() {
 onMounted(() => { load(); loadMft().catch(toast.error) })
 watch(archived, load)
 
-const mySections = computed(() => sections.value.filter((s) => auth.isReferent || s.instructors.some((i) => i.id === auth.user?.id)))
+const mySections = computed(() => sections.value.filter((s) => auth.isPedagogue || s.instructors.some((i) => i.id === auth.user?.id)))
 const filtered = computed(() => {
   const s = q.value.trim().toLowerCase()
   return trainees.value.filter((t) =>
@@ -83,7 +83,7 @@ async function create() {
     </div>
     <div class="row">
       <router-link to="/stagiaires/tableau" class="btn btn-secondary"><AppIcon name="clipboard" :size="16" /> Tableau de section</router-link>
-      <button v-if="mySections.length || auth.isReferent" class="btn" @click="openCreate"><AppIcon name="plus" /> Nouveau stagiaire</button>
+      <button v-if="mySections.length || auth.isPedagogue" class="btn" @click="openCreate"><AppIcon name="plus" /> Nouveau stagiaire</button>
     </div>
   </div>
 
@@ -137,8 +137,8 @@ async function create() {
       </div>
       <label class="field">N° de licence <small>(facultatif)</small><input v-model="form.licence" maxlength="30" /></label>
       <label class="field">Section
-        <select v-model.number="form.sectionId" :required="!auth.isReferent">
-          <option v-if="auth.isReferent" :value="0">— Aucune —</option>
+        <select v-model.number="form.sectionId" :required="!auth.isPedagogue">
+          <option v-if="auth.isPedagogue" :value="0">— Aucune —</option>
           <option v-for="s in mySections" :key="s.id" :value="s.id">{{ s.name }}</option>
         </select>
       </label>

@@ -5,7 +5,7 @@ import AppIcon from './components/AppIcon.vue'
 import ToastHost from './components/ToastHost.vue'
 import InstallDialog from './components/InstallDialog.vue'
 import UserAvatar from './components/UserAvatar.vue'
-import { useAuth } from './stores/auth'
+import { rolesLabel, useAuth } from './stores/auth'
 import { isStandalone, openInstall } from './pwa'
 
 const auth = useAuth()
@@ -23,8 +23,9 @@ const nav = computed(() => [
   { to: '/stagiaires', label: 'Stagiaires', short: 'Stagiaires', icon: 'clipboard' },
   { to: '/sections', label: 'Sections', short: 'Sections', icon: 'users' },
   { to: '/slots', label: 'Créneaux', short: 'Créneaux', icon: 'clock' },
-  ...(auth.isReferent ? [{ to: '/pools', label: 'Bassins', short: 'Bassins', icon: 'pool' }] : []),
-  ...(auth.isAdmin ? [{ to: '/cursus', label: 'Cursus', short: 'Cursus', icon: 'star' }, { to: '/users', label: 'Comptes', short: 'Comptes', icon: 'shield' }] : []),
+  ...(auth.isPlanner ? [{ to: '/pools', label: 'Bassins', short: 'Bassins', icon: 'pool' }] : []),
+  ...(auth.isPedagogue ? [{ to: '/cursus', label: 'Cursus', short: 'Cursus', icon: 'star' }] : []),
+  ...(auth.isAdmin ? [{ to: '/users', label: 'Comptes', short: 'Comptes', icon: 'shield' }] : []),
 ])
 // Sur mobile : 4 onglets principaux + « Plus »
 const mobileMain = computed(() => nav.value.slice(0, 3))
@@ -53,14 +54,14 @@ function logout() {
         <span class="spacer" />
         <router-link to="/account" class="me hide-mobile" :title="`${auth.user.name} — ${auth.user.email}`">
           <UserAvatar :name="auth.user.name" :color="auth.user.avatarColor" />
-          <span class="me-txt">{{ auth.user.name }}<small>{{ auth.isAdmin ? 'Administrateur' : auth.isReferent ? 'Référent' : 'Encadrant' }}</small></span>
+          <span class="me-txt">{{ auth.user.name }}<small>{{ rolesLabel(auth.user) }}</small></span>
         </router-link>
         <button class="btn btn-ghost btn-icon hide-mobile" title="Déconnexion" @click="logout"><AppIcon name="logout" /></button>
       </div>
     </header>
     <div v-if="auth.user.impersonatedBy" class="impersonating" role="status">
       <AppIcon name="user" :size="16" />
-      <span>Vous voyez l'application comme <strong>{{ auth.user.name }}</strong> ({{ auth.user.admin ? 'administrateur' : auth.user.referent ? 'référent' : 'encadrant' }}) — <strong>lecture seule</strong>.</span>
+      <span>Vous voyez l'application comme <strong>{{ auth.user.name }}</strong> ({{ rolesLabel(auth.user).toLowerCase() }}) — <strong>lecture seule</strong>.</span>
       <button class="btn btn-sm" @click="stopImpersonation">Revenir à mon compte</button>
     </div>
     <div v-if="!online" class="offline"><AppIcon name="alert" :size="16" /> Hors ligne — les données ne peuvent pas être chargées.</div>

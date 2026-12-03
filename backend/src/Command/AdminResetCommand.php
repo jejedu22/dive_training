@@ -39,7 +39,7 @@ class AdminResetCommand extends Command
                 $out->writeln("Compte administrateur créé : $email");
             } else {
                 $this->users->setPassword($user, $password);
-                $user->setRoles(array_unique([...$user->getStoredRoles(), 'ROLE_ADMIN']))->setActive(true);
+                $user->setRoles(array_diff(array_unique([...$user->getStoredRoles(), 'ROLE_ADMIN']), ['ROLE_VIEWER']))->setActive(true);
                 $this->em->flush();
                 $out->writeln("Compte $email réparé : actif, administrateur, mot de passe remplacé.");
             }

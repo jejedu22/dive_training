@@ -1,9 +1,10 @@
 export type InstructorLevel = 'E1' | 'E2' | 'E3' | 'E4'
-export type Role = 'ROLE_REFERENT' | 'ROLE_ADMIN'
+/** Droits : Planning, Pédagogie, Administration (cumulables) ou Consultation (lecture seule, exclusif). */
+export type Role = 'ROLE_PLANNING' | 'ROLE_TRAINING' | 'ROLE_ADMIN' | 'ROLE_VIEWER'
 export interface Preferences { homePage: 'planning' | 'sections'; planningView: 'week' | 'month'; onlyMine: boolean }
 export interface User {
   id: number; email: string; name: string; phone: string | null; avatarColor: string
-  roles: Role[]; referent: boolean; admin: boolean; active: boolean
+  roles: Role[]; planning: boolean; training: boolean; admin: boolean; viewer: boolean; active: boolean
   /** Niveau d'encadrement FFESSM (E1 à E4), tuteur de stage initiateur, délivrance du N1 (président). */
   level: InstructorLevel | null; tsi: boolean; canIssue: boolean; dp: boolean
   createdAt: string | null; lastLoginAt: string | null
@@ -19,6 +20,8 @@ export interface Diver { id: number; firstName: string; lastName: string; level:
 export interface Section {
   id: number; name: string; targetLevel: string | null; season: string | null; color: string; usesTanks: boolean
   instructors: { id: number; name: string }[]; divers: Diver[]
+  /** Responsable de la section : choisit les encadrants et les élèves. */
+  manager: { id: number; name: string } | null
 }
 export interface Instructor { id: number; name: string }
 

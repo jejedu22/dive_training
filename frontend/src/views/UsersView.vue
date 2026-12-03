@@ -6,21 +6,20 @@ import AppDialog from '../components/AppDialog.vue'
 import UserAvatar from '../components/UserAvatar.vue'
 import ImportUsersDialog from '../components/ImportUsersDialog.vue'
 import { get, post, put } from '../api'
-import { useAuth } from '../stores/auth'
+import { rolesLabel, useAuth } from '../stores/auth'
+import RightsPicker from '../components/RightsPicker.vue'
 import { useToast } from '../stores/toast'
 import { generatePassword, relative } from '../format'
 import { chipStyle } from '../colors'
 import type { Role, User } from '../types'
 
-type Level = 'instructor' | 'referent' | 'admin'
-const levels: { value: Level; label: string; help: string }[] = [
-  { value: 'instructor', label: 'Encadrant', help: 'consulte le planning, gère ses sections, note les bouteilles' },
-  { value: 'referent', label: 'Référent', help: '+ planifie les créneaux, les lignes et les bassins' },
-  { value: 'admin', label: 'Administrateur', help: '+ gère les comptes' },
+/** Filtre par droit. */
+type RightFilter = 'instructor' | 'planning' | 'training' | 'admin' | 'viewer'
+const RIGHT_FILTERS: { value: RightFilter; label: string }[] = [
+  { value: 'instructor', label: 'Encadrants (sans droit particulier)' }, { value: 'planning', label: 'Droit Planning' },
+  { value: 'training', label: 'Droit Pédagogie' }, { value: 'admin', label: 'Administrateurs' }, { value: 'viewer', label: 'Consultation' },
 ]
-const rolesOf = (l: Level): Role[] => (l === 'admin' ? ['ROLE_ADMIN'] : l === 'referent' ? ['ROLE_REFERENT'] : [])
-const levelOf = (u: User): Level => (u.admin ? 'admin' : u.referent ? 'referent' : 'instructor')
-const levelLabel = (u: User) => levels.find((l) => l.value === levelOf(u))!.label
+const hasRight = (u: User, f: RightFilter) => f === 'instructor' ? !u.viewer && !u.planning && !u.training && !u.admin : !!u[f]
 /** Niveaux d'encadrement FFESSM : prérogatives de validation des cursus. */
 const instructorLevels = [
   { value: '', label: 'Non renseigné — ne peut pas valider de compétence' },
@@ -33,7 +32,7 @@ const instructorLevels = [
 const auth = useAuth(), toast = useToast()
 const users = ref<User[]>([])
 const q = ref('')
-const roleFilter = ref<'' | Level>('')
+const roleFilter = ref<'' | RightFilter>('')
 const stateFilter = ref<'active' | 'inactive' | ''>('active')
 
 const load = async () => {
@@ -45,7 +44,7 @@ const filtered = computed(() => {
   const s = q.value.trim().toLowerCase()
   return users.value.filter((u) =>
     (!s || u.name.toLowerCase().includes(s) || u.email.includes(s) || (u.phone ?? '').includes(s))
-    && (!roleFilter.value || levelOf(u) === roleFilter.value)
+    && (!roleFilter.value || hasRight(u, roleFilter.value))
     && (!stateFilter.value || (stateFilter.value === 'active') === u.active))
 })
 const counts = computed(() => ({ total: users.value.length, active: users.value.filter((u) => u.active).length }))
@@ -65,11 +64,11 @@ const importOpen = ref(false)
 
 // --- Création
 const createOpen = ref(false)
-const form = ref({ name: '', email: '', phone: '', password: '', level: 'instructor' as Level, instructorLevel: '', tsi: false, canIssue: false, dp: false })
+const form = ref({ name: '', email: '', phone: '', password: '', roles: [] as Role[], instructorLevel: '', tsi: false, canIssue: false, dp: false })
 const createError = ref('')
 const created = ref<{ email: string; password: string } | null>(null)
 function openCreate() {
-  form.value = { name: '', email: '', phone: '', password: generatePassword(), level: 'instructor', instructorLevel: '', tsi: false, canIssue: false, dp: false }
+  form.value = { name: '', email: '', phone: '', password: generatePassword(), roles: [], instructorLevel: '', tsi: false, canIssue: false, dp: false }
   createError.value = ''
   created.value = null
   createOpen.value = true
@@ -77,7 +76,7 @@ function openCreate() {
 async function create() {
   createError.value = ''
   try {
-    const u = await post<User>('/users', { email: form.value.email, name: form.value.name, password: form.value.password, roles: rolesOf(form.value.level),
+    const u = await post<User>('/users', { email: form.value.email, name: form.value.name, password: form.value.password, roles: form.value.roles,
       level: form.value.instructorLevel || null, tsi: form.value.tsi, canIssue: form.value.canIssue, dp: form.value.dp })
     if (form.value.phone) await put(`/users/${u.id}`, { phone: form.value.phone })
     created.value = { email: u.email, password: form.value.password }
@@ -89,10 +88,10 @@ async function create() {
 
 // --- Modification
 const editOpen = ref(false)
-const edit = ref({ id: 0, name: '', email: '', phone: '', level: 'instructor' as Level, instructorLevel: '', tsi: false, canIssue: false, dp: false })
+const edit = ref({ id: 0, name: '', email: '', phone: '', roles: [] as Role[], instructorLevel: '', tsi: false, canIssue: false, dp: false })
 const editError = ref('')
 function openEdit(u: User) {
-  edit.value = { id: u.id, name: u.name, email: u.email, phone: u.phone ?? '', level: levelOf(u), instructorLevel: u.level ?? '', tsi: u.tsi, canIssue: u.canIssue, dp: u.dp }
+  edit.value = { id: u.id, name: u.name, email: u.email, phone: u.phone ?? '', roles: [...u.roles], instructorLevel: u.level ?? '', tsi: u.tsi, canIssue: u.canIssue, dp: u.dp }
   editError.value = ''
   editOpen.value = true
 }
@@ -102,7 +101,7 @@ async function saveEdit() {
   try {
     await put(`/users/${edit.value.id}`, {
       name: edit.value.name, phone: edit.value.phone || null,
-      level: edit.value.instructorLevel || null, tsi: edit.value.tsi, canIssue: edit.value.canIssue, dp: edit.value.dp, ...(self ? {} : { email: edit.value.email, roles: rolesOf(edit.value.level) }),
+      level: edit.value.instructorLevel || null, tsi: edit.value.tsi, canIssue: edit.value.canIssue, dp: edit.value.dp, ...(self ? {} : { email: edit.value.email,  roles: edit.value.roles }),
     })
     toast.ok('Compte modifié.')
     editOpen.value = false
@@ -162,7 +161,7 @@ async function toggle(u: User) {
 
 <template>
   <div class="page-head">
-    <div><h1>Comptes</h1><p>{{ counts.active }} compte{{ counts.active > 1 ? 's' : '' }} actif{{ counts.active > 1 ? 's' : '' }} sur {{ counts.total }}. Seuls les encadrants ont un compte ; les élèves sont des fiches dans les sections.</p></div>
+    <div><h1>Comptes</h1><p>{{ counts.active }} compte{{ counts.active > 1 ? 's' : '' }} actif{{ counts.active > 1 ? 's' : '' }} sur {{ counts.total }}. Encadrants et comptes de consultation ; les élèves sont des fiches dans les sections.</p></div>
     <div class="row">
       <button class="btn btn-secondary" @click="importOpen = true"><AppIcon name="download" :size="16" /> Importer (CSV, Excel)</button>
       <button class="btn" @click="openCreate"><AppIcon name="plus" /> Nouveau compte</button>
@@ -173,7 +172,7 @@ async function toggle(u: User) {
     <input v-model="q" type="search" placeholder="Rechercher un nom, un e-mail, un téléphone…" aria-label="Rechercher" />
     <select v-model="roleFilter" aria-label="Rôle">
       <option value="">Tous les rôles</option>
-      <option v-for="l in levels" :key="l.value" :value="l.value">{{ l.label }}s</option>
+      <option v-for="l in RIGHT_FILTERS" :key="l.value" :value="l.value">{{ l.label }}</option>
     </select>
     <select v-model="stateFilter" aria-label="État">
       <option value="active">Actifs</option><option value="inactive">Désactivés</option><option value="">Tous</option>
@@ -186,7 +185,7 @@ async function toggle(u: User) {
       <div class="info">
         <div class="row" style="gap:.4rem">
           <strong>{{ u.name }}</strong>
-          <span class="chip" :class="u.admin ? 'chip-primary' : u.referent ? 'chip-ok' : ''">{{ levelLabel(u) }}</span>
+          <span class="chip" :class="u.admin ? 'chip-primary' : u.viewer ? 'chip-warn' : (u.planning || u.training) ? 'chip-ok' : ''">{{ rolesLabel(u) }}</span>
           <span v-if="u.level" class="chip chip-level" title="Niveau d'encadrement">{{ u.level }}</span>
           <span v-if="u.tsi" class="chip" title="Tuteur de stage initiateur">TSI</span>
           <span v-if="u.canIssue" class="chip" title="Peut délivrer le Niveau 1">Président</span>
@@ -220,17 +219,18 @@ async function toggle(u: User) {
         <label class="field">Nom<input v-model="form.name" required /></label>
         <label class="field">E-mail<input v-model="form.email" type="email" autocapitalize="none" required /></label>
         <label class="field">Téléphone <small>(facultatif)</small><input v-model="form.phone" type="tel" /></label>
-        <label class="field">Rôle
-          <select v-model="form.level"><option v-for="l in levels" :key="l.value" :value="l.value">{{ l.label }} — {{ l.help }}</option></select>
-        </label>
-        <fieldset class="ffessm">
-          <legend>Encadrement FFESSM</legend>
+        <RightsPicker v-model="form.roles" />
+        <fieldset v-if="!form.roles.includes('ROLE_VIEWER')" class="ffessm">
+          <legend>Qualifications FFESSM</legend>
           <label class="field">Niveau d'encadrement
             <select v-model="form.instructorLevel"><option v-for="l in instructorLevels" :key="l.value" :value="l.value">{{ l.label }}</option></select>
           </label>
           <label class="check"><input v-model="form.tsi" type="checkbox" /> Tuteur de stage initiateur (TSI)</label>
-          <label class="check"><input v-model="form.canIssue" type="checkbox" /> Président du club ou délégué : peut délivrer le Niveau 1</label>
           <label class="check"><input v-model="form.dp" type="checkbox" /> <span><strong>DP</strong> : peut être directeur de plongée (répartition automatique des DP)<small v-if="form.dp && !form.instructorLevel" class="warn-txt"> — renseignez le niveau</small></span></label>
+        </fieldset>
+        <fieldset class="ffessm">
+          <legend>Fonction au club</legend>
+          <label class="check"><input v-model="form.canIssue" type="checkbox" /> Président du club ou délégué : peut délivrer le Niveau 1</label>
         </fieldset>
         <div class="field">Mot de passe initial
           <div class="row" style="flex-wrap:nowrap">
@@ -264,18 +264,19 @@ async function toggle(u: User) {
       <label class="field">E-mail (identifiant de connexion)<input v-model="edit.email" type="email" autocapitalize="none" required :disabled="edit.id === auth.user?.id" /></label>
       <p v-if="edit.id === auth.user?.id" class="muted small">Votre propre e-mail se change dans <router-link to="/account" @click="editOpen = false">Mon compte</router-link>.</p>
       <label class="field">Téléphone<input v-model="edit.phone" type="tel" /></label>
-      <label class="field">Rôle
-        <select v-model="edit.level" :disabled="edit.id === auth.user?.id"><option v-for="l in levels" :key="l.value" :value="l.value">{{ l.label }} — {{ l.help }}</option></select>
-      </label>
-      <p v-if="edit.id === auth.user?.id" class="muted small">Vous ne pouvez pas changer votre propre rôle.</p>
-      <fieldset class="ffessm">
-          <legend>Encadrement FFESSM</legend>
+      <RightsPicker v-model="edit.roles" :disabled="edit.id === auth.user?.id" />
+      <p v-if="edit.id === auth.user?.id" class="muted small">Vous ne pouvez pas changer vos propres droits.</p>
+      <fieldset v-if="!edit.roles.includes('ROLE_VIEWER')" class="ffessm">
+          <legend>Qualifications FFESSM</legend>
           <label class="field">Niveau d'encadrement
             <select v-model="edit.instructorLevel"><option v-for="l in instructorLevels" :key="l.value" :value="l.value">{{ l.label }}</option></select>
           </label>
           <label class="check"><input v-model="edit.tsi" type="checkbox" /> Tuteur de stage initiateur (TSI)</label>
-          <label class="check"><input v-model="edit.canIssue" type="checkbox" /> Président du club ou délégué : peut délivrer le Niveau 1</label>
           <label class="check"><input v-model="edit.dp" type="checkbox" /> <span><strong>DP</strong> : peut être directeur de plongée (répartition automatique des DP)<small v-if="edit.dp && !edit.instructorLevel" class="warn-txt"> — renseignez le niveau</small></span></label>
+        </fieldset>
+        <fieldset class="ffessm">
+          <legend>Fonction au club</legend>
+          <label class="check"><input v-model="edit.canIssue" type="checkbox" /> Président du club ou délégué : peut délivrer le Niveau 1</label>
         </fieldset>
     </form>
     <div v-if="editError" class="alert alert-ko" style="margin-top:.75rem"><AppIcon name="alert" /> <span>{{ editError }}</span></div>

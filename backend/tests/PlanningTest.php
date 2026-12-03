@@ -18,7 +18,7 @@ class PlanningTest extends ApiTestCase
         parent::setUp();
         $pool = $this->call('POST', '/api/pools', ['name' => 'Fosse', 'lanes' => [['name' => 'L1'], ['name' => 'L2'], ['name' => 'L3'], ['name' => 'L4']]], $this->ref)[1];
         $this->lanes = array_column($pool['lanes'], 'id');
-        foreach (['N1', 'N2', 'Apnée'] as $n) $this->sec[$n] = $this->call('POST', '/api/sections', ['name' => $n], $this->inst)[1]['id'];
+        foreach (['N1', 'N2', 'Apnée'] as $n) $this->sec[$n] = $this->sectionFor($n)['id'];
         [$code, $slot] = $this->call('POST', '/api/slots', ['label' => 'Entraînement', 'weekdays' => [1], 'startTime' => '20:00', 'endTime' => '22:00',
             'laneIds' => array_slice($this->lanes, 0, 3)], $this->ref);
         $this->assertSame(201, $code);
@@ -203,7 +203,7 @@ class PlanningTest extends ApiTestCase
     {
         [, $s] = $this->call('GET', "/api/sections/{$this->sec['N1']}", null, $this->inst);
         $this->assertTrue($s['usesTanks'], 'par défaut, une section utilise des bouteilles');
-        [, $s] = $this->call('POST', '/api/sections', ['name' => 'Nage', 'usesTanks' => false], $this->inst);
+        $s = $this->sectionFor('Nage', 'inst@x.fr', ['usesTanks' => false]);
         $this->assertFalse($s['usesTanks']);
         [$code, $s] = $this->call('PUT', "/api/sections/{$this->sec['N2']}", ['usesTanks' => false], $this->inst);
         $this->assertSame([200, false], [$code, $s['usesTanks']]);

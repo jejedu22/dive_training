@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import UserAvatar from '../components/UserAvatar.vue'
 import { get, put } from '../api'
-import { useAuth } from '../stores/auth'
+import { rolesLabel, useAuth } from '../stores/auth'
 import { useToast } from '../stores/toast'
 import { appBuild, isStandalone, openInstall, reloadLatest } from '../pwa'
 import { relative } from '../format'
@@ -13,11 +13,12 @@ import type { Preferences, Section } from '../types'
 
 const auth = useAuth(), toast = useToast(), router = useRouter()
 const AVATAR_COLORS = ['#0b6aa8', '#1e8449', '#7d3c98', '#c0392b', '#d35400', '#0e8a96', '#3949ab', '#8d5524', '#c2378f', '#16212c']
-const role = computed(() => (auth.isAdmin ? 'Administrateur' : auth.isReferent ? 'Référent' : 'Encadrant'))
-const roleHelp = computed(() =>
-  auth.isAdmin ? 'Gère les comptes, planifie les créneaux, les lignes et les bassins.'
-    : auth.isReferent ? 'Planifie les créneaux, les lignes et les bassins.'
-      : 'Consulte le planning, gère ses sections et note les bouteilles.')
+const role = computed(() => (auth.user ? rolesLabel(auth.user) : ''))
+const roleHelp = computed(() => auth.isViewer ? 'Consultation : voit le planning, les DP et les stagiaires, sans rien modifier.'
+  : ['Encadrant : planning, DP, ses sections et leurs stagiaires, bouteilles.',
+    auth.isPlanner && 'Planning : créneaux, bassins, exceptions, DP, partage du planning.',
+    auth.isPedagogue && 'Pédagogie : tous les stagiaires, sections, cursus, examens.',
+    auth.isAdmin && 'Administration : comptes, import, « voir en tant que ».'].filter(Boolean).join('\n'))
 
 // --- Profil
 const profile = ref({ name: '', email: '', phone: '', avatarColor: '' })

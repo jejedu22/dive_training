@@ -4,7 +4,7 @@ namespace App\Entity;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-/** Directeur de plongée (DP) d'une date d'activité : un par créneau et par date, inscrit par un référent. */
+/** Directeur de plongée (DP) d'une date d'activité : un par créneau et par date, inscrit par le droit Planning. */
 #[ORM\Entity]
 #[ORM\UniqueConstraint(columns: ['slot_id', 'date'])]
 class DiveDirector

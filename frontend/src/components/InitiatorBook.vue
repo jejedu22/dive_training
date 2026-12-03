@@ -18,7 +18,7 @@ const auth = useAuth(), toast = useToast()
 
 const modules = computed(() => (props.cur.modules ?? []).map((def) => ({ def, state: props.enrolment.modules!.find((m) => m.key === def.key)! })))
 const items = (m: MftModule) => Object.assign({}, ...Object.values(m.phases)) as Record<string, string>
-const canUndo = computed(() => auth.isReferent || !!props.enrolment.canTutor)
+const canUndo = computed(() => auth.isPedagogue || !!props.enrolment.canTutor)
 
 async function act(fn: () => Promise<Trainee>, ok: string) {
   try {
@@ -69,7 +69,7 @@ async function save() {
     error.value = (e as Error).message
   }
 }
-const canDelete = (s: TeachingSessionEntry, st: ModuleState) => !st.validated && (auth.isReferent || s.instructorId === auth.user?.id)
+const canDelete = (s: TeachingSessionEntry, st: ModuleState) => !st.validated && (auth.isPedagogue || s.instructorId === auth.user?.id)
 function remove(s: TeachingSessionEntry) {
   if (confirm(`Supprimer la séance du ${dateFr(s.date)} ?`)) act(() => del<Trainee>(`/sessions/${s.id}`), 'Séance supprimée.')
 }

@@ -6,8 +6,8 @@ use Symfony\Component\HttpFoundation\{JsonResponse, Request};
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-/** Modification des cursus (référentiel) : réservée aux administrateurs. */
-#[Route('/api/curricula'), IsGranted('ROLE_ADMIN')]
+/** Modification des cursus (référentiel) : droit Pédagogie. */
+#[Route('/api/curricula'), IsGranted('ROLE_TRAINING')]
 class CurriculumController extends ApiController
 {
     public function __construct(private Referential $referential) {}

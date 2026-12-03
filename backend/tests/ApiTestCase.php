@@ -8,7 +8,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
-/** Base des tests d'API : base vide, comptes inst@x.fr (encadrant) et ref@x.fr (référent), mot de passe « pw ». */
+/** Base des tests d'API : base vide, comptes inst@x.fr, inst2@x.fr (encadrants) et ref@x.fr (droits Planning et Pédagogie), mot de passe « pw ». */
 abstract class ApiTestCase extends WebTestCase
 {
     protected KernelBrowser $client;
@@ -23,7 +23,7 @@ abstract class ApiTestCase extends WebTestCase
         $tool->dropDatabase();
         $tool->createSchema($em->getMetadataFactory()->getAllMetadata());
         $hasher = static::getContainer()->get(UserPasswordHasherInterface::class);
-        foreach ([['inst@x.fr', []], ['inst2@x.fr', []], ['ref@x.fr', ['ROLE_REFERENT']]] as [$email, $roles]) {
+        foreach ([['inst@x.fr', []], ['inst2@x.fr', []], ['ref@x.fr', ['ROLE_PLANNING', 'ROLE_TRAINING']]] as [$email, $roles]) {
             $u = (new User())->setEmail($email)->setName($email)->setRoles($roles);
             $u->setPassword($hasher->hashPassword($u, 'pw'));
             $em->persist($u);
@@ -31,6 +31,17 @@ abstract class ApiTestCase extends WebTestCase
         $em->flush();
         $this->inst = $this->login('inst@x.fr');
         $this->ref = $this->login('ref@x.fr');
+    }
+
+    protected function userId(string $email): int
+    {
+        return static::getContainer()->get(EntityManagerInterface::class)->getRepository(User::class)->findOneBy(['email' => $email])->getId();
+    }
+
+    /** Crée une section (droit Planning) dont $email est responsable (donc encadrant). @return array la section */
+    protected function sectionFor(string $name, string $email = 'inst@x.fr', array $extra = []): array
+    {
+        return $this->call('POST', '/api/sections', ['name' => $name, 'managerId' => $this->userId($email)] + $extra, $this->ref)[1];
     }
 
     protected function login(string $email): string

@@ -13,7 +13,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * Suivi des stagiaires selon le MFT : référentiel, fiches, inscriptions aux cursus, évaluations et délivrance.
- * Consultation : tous les encadrants. Évaluation : encadrants des sections du stagiaire et référents.
+ * Consultation : tous les encadrants. Évaluation : encadrants des sections du stagiaire et droit Pédagogie.
  */
 class TraineeController extends ApiController
 {
@@ -51,8 +51,8 @@ class TraineeController extends ApiController
         $section = null;
         if (!empty($d['sectionId'])) {
             $section = $this->em->find(Section::class, $d['sectionId']) ?? throw $this->createNotFoundException('Section introuvable');
-            if (!$this->getUser()->isReferent() && !$section->getInstructors()->contains($this->getUser())) throw new AccessDeniedHttpException('Vous n\'encadrez pas cette section');
-        } elseif (!$this->getUser()->isReferent()) {
+            if (!$this->getUser()->canTeach() && !$section->getInstructors()->contains($this->getUser())) throw new AccessDeniedHttpException('Vous n\'encadrez pas cette section');
+        } elseif (!$this->getUser()->canTeach()) {
             throw new BadRequestHttpException('Choisissez une de vos sections');
         }
         $this->em->persist($diver);
@@ -178,7 +178,7 @@ class TraineeController extends ApiController
     #[Route('/api/enrolments/{id}', methods: 'DELETE', requirements: ['id' => '\d+'])]
     public function deleteEnrolment(Enrolment $e): JsonResponse
     {
-        if (!$this->getUser()->isReferent()) throw new AccessDeniedHttpException('Réservé aux référents');
+        if (!$this->getUser()->canTeach()) throw new AccessDeniedHttpException('Réservé au droit Pédagogie');
         if (!$e->getEvaluations()->isEmpty() || !$e->getSessions()->isEmpty()) throw new ConflictHttpException('Ce suivi contient des évaluations : marquez-le plutôt « abandonné »');
         $diver = $e->getDiver();
         $diver->getEnrolments()->removeElement($e);
@@ -246,12 +246,12 @@ class TraineeController extends ApiController
         return $this->json(['results' => $results, 'saved' => count(array_filter($results, fn ($r) => $r['ok']))]);
     }
 
-    /** Supprime une évaluation (erreur de saisie) : son auteur ou un référent. */
+    /** Supprime une évaluation (erreur de saisie) : son auteur ou le droit Pédagogie. */
     #[Route('/api/evaluations/{id}', methods: 'DELETE', requirements: ['id' => '\d+'])]
     public function deleteEvaluation(Evaluation $ev): JsonResponse
     {
         $u = $this->getUser();
-        if (!$u->isReferent() && $ev->getInstructor() !== $u) throw new AccessDeniedHttpException('Seul l\'auteur de l\'évaluation ou un référent peut la supprimer');
+        if (!$u->canTeach() && $ev->getInstructor() !== $u) throw new AccessDeniedHttpException('Seul l\'auteur de l\'évaluation ou le droit Pédagogie peut la supprimer');
         $e = $ev->getEnrolment();
         if ($e->getStatus() === 'done') throw new BadRequestHttpException('Ce cursus est délivré');
         $e->getEvaluations()->removeElement($ev);
@@ -276,11 +276,11 @@ class TraineeController extends ApiController
         return $this->json($this->fiche($e->getDiver()));
     }
 
-    /** Annule une délivrance saisie par erreur (référents). */
+    /** Annule une délivrance saisie par erreur (droit Pédagogie). */
     #[Route('/api/enrolments/{id}/issue/{qualification}', methods: 'DELETE', requirements: ['id' => '\d+'])]
     public function unissue(Enrolment $e, string $qualification): JsonResponse
     {
-        if (!$this->getUser()->isReferent()) throw new AccessDeniedHttpException('Réservé aux référents');
+        if (!$this->getUser()->canTeach()) throw new AccessDeniedHttpException('Réservé au droit Pédagogie');
         $issued = $e->getIssued();
         unset($issued[$qualification]);
         $e->setIssued($issued);
@@ -344,7 +344,7 @@ class TraineeController extends ApiController
     public function deleteSession(TeachingSession $s): JsonResponse
     {
         $u = $this->getUser();
-        if (!$u->isReferent() && $s->getInstructor() !== $u) throw new AccessDeniedHttpException('Seul l\'auteur de la séance ou un référent peut la supprimer');
+        if (!$u->canTeach() && $s->getInstructor() !== $u) throw new AccessDeniedHttpException('Seul l\'auteur de la séance ou le droit Pédagogie peut la supprimer');
         $e = $s->getEnrolment();
         $st = $e->getModules()[$s->getModule()] ?? [];
         if (isset($st['validated'])) throw new BadRequestHttpException('Le module est validé : annulez d\'abord sa validation');
@@ -356,7 +356,7 @@ class TraineeController extends ApiController
 
     /**
      * Action sur un module : validate (tuteur), exempt (tuteur, module 1 : dispense MF1), requirement (exigence pratique réussie),
-     * et leurs annulations (référent ou tuteur) : {"action":"validate"|"exempt"|"requirement", "key"?, "date"?, "undo"?: true}
+     * et leurs annulations (droit Pédagogie ou tuteur) : {"action":"validate"|"exempt"|"requirement", "key"?, "date"?, "undo"?: true}
      */
     #[Route('/api/enrolments/{id}/modules/{module}', methods: 'POST', requirements: ['id' => '\d+'])]
     public function module(Enrolment $e, string $module, Request $req): JsonResponse
@@ -371,12 +371,12 @@ class TraineeController extends ApiController
         $mods = $e->getModules();
         $st = $mods[$module] ?? [];
         $stamp = ['date' => $this->day($d['date'] ?? 'today')->format('Y-m-d'), 'by' => $u->getName()];
-        $tutorOrRef = TrainingService::isTutor($u) || $u->isReferent();
+        $tutorOrRef = TrainingService::isTutor($u) || $u->canTeach();
 
         switch ($d['action'] ?? '') {
             case 'validate':
                 if ($undo) {
-                    if (!$tutorOrRef) throw new AccessDeniedHttpException('Réservé au tuteur ou aux référents');
+                    if (!$tutorOrRef) throw new AccessDeniedHttpException('Réservé au tuteur ou au droit Pédagogie');
                     unset($st['validated']);
                 } else {
                     if ($why = $this->training->cannotValidateModule($u, $e, $def)) throw new AccessDeniedHttpException($why);
@@ -386,7 +386,7 @@ class TraineeController extends ApiController
             case 'exempt':
                 if (!$def['exemptable']) throw new BadRequestHttpException('Ce module ne peut pas être dispensé');
                 if (!$undo && !TrainingService::isTutor($u)) throw new AccessDeniedHttpException('La dispense est accordée par le tuteur de stage (E4, ou E3 titulaire du TSI)');
-                if ($undo && !$tutorOrRef) throw new AccessDeniedHttpException('Réservé au tuteur ou aux référents');
+                if ($undo && !$tutorOrRef) throw new AccessDeniedHttpException('Réservé au tuteur ou au droit Pédagogie');
                 if ($undo) unset($st['exempted']); else $st['exempted'] = $stamp;
                 break;
             case 'requirement':

@@ -66,13 +66,13 @@ const autoOpen = ref(false)
     </div>
     <div class="row">
       <select v-model.number="season" aria-label="Saison"><option v-for="y in seasons" :key="y" :value="y">Saison {{ y }}–{{ y + 1 }}</option></select>
-      <button v-if="auth.isReferent" class="btn" @click="autoOpen = true"><AppIcon name="users" :size="16" /> Affecter les DP pour l'année</button>
+      <button v-if="auth.isPlanner" class="btn" @click="autoOpen = true"><AppIcon name="users" :size="16" /> Affecter les DP pour l'année</button>
     </div>
   </div>
 
   <div v-if="missing" class="alert alert-warn banner">
     <AppIcon name="alert" />
-    <span><strong>{{ missing }} date{{ missing > 1 ? 's' : '' }} à venir sans directeur de plongée</strong> sur la saison.<template v-if="auth.isReferent"> « Affecter les DP pour l'année » les répartit équitablement.</template></span>
+    <span><strong>{{ missing }} date{{ missing > 1 ? 's' : '' }} à venir sans directeur de plongée</strong> sur la saison.<template v-if="auth.isPlanner"> « Affecter les DP pour l'année » les répartit équitablement.</template></span>
   </div>
 
   <div class="layout">
@@ -90,14 +90,14 @@ const autoOpen = ref(false)
       <div v-else-if="!shown.length" class="card empty"><strong>Aucune date</strong>{{ data?.dates.length ? 'pour ce filtre.' : 'Aucun créneau du club sur cette saison.' }}</div>
       <div v-for="m in months" :key="m.key" class="card month">
         <h2>{{ m.label }}</h2>
-        <component :is="auth.isReferent ? 'button' : 'div'" v-for="d in m.items" :key="d.slotId + d.date" class="line"
-          :class="{ past: isPast(d), clickable: auth.isReferent, me: d.director?.userId === auth.user?.id }" @click="auth.isReferent && (dp = { open: true, d })">
+        <component :is="auth.isPlanner ? 'button' : 'div'" v-for="d in m.items" :key="d.slotId + d.date" class="line"
+          :class="{ past: isPast(d), clickable: auth.isPlanner, me: d.director?.userId === auth.user?.id }" @click="auth.isPlanner && (dp = { open: true, d })">
           <span class="when"><strong>{{ dayShort(d.start) }}</strong> <span class="muted">{{ time(d.start) }}–{{ time(d.end) }} · {{ d.label }}</span></span>
           <span v-if="d.director" class="dp">
             {{ d.director.userId === auth.user?.id ? `Vous (${d.director.name})` : d.director.name }}<small v-if="d.director.level">&nbsp;{{ d.director.level }}</small>
             <small v-if="d.director.auto" class="auto" title="Affecté par la répartition automatique">auto</small>
           </span>
-          <span v-else class="dp none">{{ auth.isReferent ? '+ DP à pourvoir' : 'DP à pourvoir' }}</span>
+          <span v-else class="dp none">{{ auth.isPlanner ? '+ DP à pourvoir' : 'DP à pourvoir' }}</span>
         </component>
       </div>
     </section>
@@ -114,8 +114,8 @@ const autoOpen = ref(false)
     </aside>
   </div>
 
-  <DirectorDialog v-if="auth.isReferent" v-model="dp.open" :occurrence="dp.d" @saved="load" />
-  <AutoAssignDialog v-if="auth.isReferent" v-model="autoOpen" :from="from" :to="to" @saved="load" />
+  <DirectorDialog v-if="auth.isPlanner" v-model="dp.open" :occurrence="dp.d" @saved="load" />
+  <AutoAssignDialog v-if="auth.isPlanner" v-model="autoOpen" :from="from" :to="to" @saved="load" />
 </template>
 
 <style scoped>

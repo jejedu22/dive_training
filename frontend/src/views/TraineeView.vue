@@ -176,7 +176,7 @@ async function saveEval() {
     evalError.value = (e as Error).message
   }
 }
-const canDelete = (ev: EvaluationEntry) => auth.isReferent || ev.instructorId === auth.user?.id
+const canDelete = (ev: EvaluationEntry) => auth.isPedagogue || ev.instructorId === auth.user?.id
 function removeEval(ev: EvaluationEntry) {
   if (!confirm(`Supprimer l'évaluation « ${STATUS_LABELS[ev.status]} » du ${dateFr(ev.date)} (${skillLabel(ev.skill)}) ?`)) return
   run(() => del<Trainee>(`/evaluations/${ev.id}`), 'Évaluation supprimée.')
@@ -243,7 +243,7 @@ const statuses: Exclude<SkillStatus, 'NT'>[] = ['ECA', 'A', 'V']
             <template v-if="t.canEvaluate && enrolment.status !== 'done'">
               <button v-if="enrolment.status === 'active'" class="btn btn-ghost btn-sm" @click="setStatus('abandoned')">Marquer abandonné</button>
               <button v-else class="btn btn-secondary btn-sm" @click="setStatus('active')">Reprendre le suivi</button>
-              <button v-if="auth.isReferent && !enrolment.evaluations.length && !(teaching && enrolment.progress.started)" class="btn btn-danger btn-sm" @click="removeEnrolment">Supprimer</button>
+              <button v-if="auth.isPedagogue && !enrolment.evaluations.length && !(teaching && enrolment.progress.started)" class="btn btn-danger btn-sm" @click="removeEnrolment">Supprimer</button>
             </template>
           </div>
         </section>
@@ -275,7 +275,7 @@ const statuses: Exclude<SkillStatus, 'NT'>[] = ['ECA', 'A', 'V']
                 <p v-else-if="q.cannotIssue" class="small muted">{{ q.cannotIssue }}</p>
                 <p v-else class="small ok">{{ teaching ? 'Modules validés : le stagiaire peut se présenter à l\'examen.' : 'Toutes les compétences sont validées.' }}</p>
               </div>
-              <button v-if="q.issued && auth.isReferent" class="btn btn-ghost btn-sm" @click="unissue(q.code, q.label)">Annuler</button>
+              <button v-if="q.issued && auth.isPedagogue" class="btn btn-ghost btn-sm" @click="unissue(q.code, q.label)">Annuler</button>
               <button v-else-if="!q.issued" class="btn btn-ok btn-sm" :disabled="!!q.cannotIssue" :title="q.cannotIssue ?? ''" @click="issue(q.code, q.label)"><AppIcon name="check" :size="15" /> {{ teaching ? 'Examen réussi' : 'Délivrer' }}</button>
             </div>
           </section>

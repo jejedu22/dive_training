@@ -18,7 +18,7 @@ final class DirectorService
     /** Encadrants pouvant être DP : actifs, case « DP » cochée, niveau E1 à E4 renseigné. @return User[] */
     public function eligible(): array
     {
-        return array_values(array_filter($this->em->getRepository(User::class)->findBy(['active' => true], ['name' => 'ASC']), fn (User $u) => $u->isDp() && $u->getLevel() !== null));
+        return array_values(array_filter($this->em->getRepository(User::class)->findBy(['active' => true], ['name' => 'ASC']), fn (User $u) => !$u->isViewer() && $u->isDp() && $u->getLevel() !== null));
     }
 
     /** Dates d'activité de la période (créneaux non annulés) avec leur DP. */

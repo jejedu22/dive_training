@@ -9,11 +9,11 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Exceptions au plan d'occupation d'un créneau (référents).
+ * Exceptions au plan d'occupation d'un créneau (droit Planning).
  * {"label":"Apnée en fosse","kind":"monthly","weekday":1,"nth":1,"cancelled":false,
  *  "allocations":[{"laneId":1,"sectionId":5},{"laneId":2,"sectionId":null}]}
  */
-#[IsGranted('ROLE_REFERENT')]
+#[IsGranted('ROLE_PLANNING')]
 class OverrideController extends ApiController
 {
     #[Route('/api/slots/{id}/overrides', methods: 'POST', requirements: ['id' => '\d+'])]

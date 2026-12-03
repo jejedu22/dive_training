@@ -13,7 +13,7 @@ class TraineeTest extends ApiTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->section = $this->call('POST', '/api/sections', ['name' => 'Niveau 1'], $this->inst)[1]['id']; // inst encadre la section
+        $this->section = $this->sectionFor('Niveau 1')['id']; // inst est responsable (et encadrant) de la section
     }
 
     private function level(string $email, ?string $level, bool $canIssue = false): void

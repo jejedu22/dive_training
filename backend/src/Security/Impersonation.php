@@ -58,14 +58,24 @@ final class Impersonation
         return $email ? $this->em->getRepository(User::class)->findOneBy(['email' => $email]) : null;
     }
 
-    /** Après le pare-feu (priorité 8) : session « en tant que » = lecture seule. */
+    /**
+     * Après le pare-feu (priorité 8) : lecture seule pour
+     *  - les sessions « voir en tant que » ;
+     *  - les comptes de consultation (sauf leur propre profil et mot de passe).
+     */
     #[AsEventListener(event: KernelEvents::REQUEST, priority: 4)]
     public function readOnly(RequestEvent $event): void
     {
         $req = $event->getRequest();
-        if (!$event->isMainRequest() || !str_starts_with($req->getPathInfo(), '/api/') || in_array($req->getMethod(), ['GET', 'HEAD', 'OPTIONS'], true)) return;
+        $path = $req->getPathInfo();
+        if (!$event->isMainRequest() || !str_starts_with($path, '/api/') || in_array($req->getMethod(), ['GET', 'HEAD', 'OPTIONS'], true)) return;
         if ($this->impersonator()) {
             $event->setResponse(new JsonResponse(['code' => 403, 'message' => 'Mode « voir en tant que » : lecture seule. Revenez à votre compte pour modifier.'], 403));
+            return;
+        }
+        $user = $this->tokens->getToken()?->getUser();
+        if ($user instanceof User && $user->isViewer() && !preg_match('#^/api/me(/password)?$#', $path)) {
+            $event->setResponse(new JsonResponse(['code' => 403, 'message' => 'Compte de consultation : lecture seule.'], 403));
         }
     }
 }

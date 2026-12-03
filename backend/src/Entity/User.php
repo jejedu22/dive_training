@@ -48,7 +48,15 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(options: ['default' => false])]
     private bool $canIssue = false;
 
-    public const ROLES = ['ROLE_INSTRUCTOR', 'ROLE_REFERENT', 'ROLE_ADMIN'];
+    /**
+     * Droits dans l'application (cumulables) :
+     *  - ROLE_PLANNING : créneaux, bassins, exceptions, DP, partage du planning, création des sections ;
+     *  - ROLE_TRAINING : pédagogie — tous les stagiaires, encadrants et responsables des sections, cursus, examens ;
+     *  - ROLE_ADMIN    : comptes, import, « voir en tant que », et tous les autres droits ;
+     *  - ROLE_VIEWER   : compte de consultation (bureau…) : lecture seule, exclusif des autres.
+     * Tout compte non « consultation » est encadrant (ROLE_INSTRUCTOR) : ses sections, ses stagiaires.
+     */
+    public const ROLES = ['ROLE_PLANNING', 'ROLE_TRAINING', 'ROLE_ADMIN', 'ROLE_VIEWER'];
     /** Préférences et valeurs autorisées (la première est la valeur par défaut). */
     public const PREFERENCES = [
         'homePage' => ['planning', 'sections'],
@@ -67,8 +75,17 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setEmail(string $e): static { $this->email = mb_strtolower(trim($e)); return $this; }
     public function getName(): string { return $this->name; }
     public function setName(string $n): static { $this->name = $n; return $this; }
-    public function getRoles(): array { return array_unique([...$this->roles, 'ROLE_INSTRUCTOR']); }
-    public function setRoles(array $r): static { $this->roles = array_values(array_intersect(array_unique($r), self::ROLES)); return $this; }
+    public function getRoles(): array
+    {
+        if ($this->isViewer()) return ['ROLE_VIEWER', 'ROLE_USER'];
+        return array_values(array_unique([...$this->roles, 'ROLE_INSTRUCTOR', 'ROLE_USER']));
+    }
+    public function setRoles(array $r): static
+    {
+        $r = array_values(array_intersect(array_unique($r), self::ROLES));
+        $this->roles = in_array('ROLE_VIEWER', $r, true) ? ['ROLE_VIEWER'] : $r; // consultation : exclusif
+        return $this;
+    }
     /** Rôles stockés (sans le ROLE_INSTRUCTOR implicite). */
     public function getStoredRoles(): array { return $this->roles; }
     public function isActive(): bool { return $this->active; }
@@ -102,5 +119,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setDp(bool $b): static { $this->dp = $b; return $this; }
     public function canIssue(): bool { return $this->canIssue; }
     public function setCanIssue(bool $b): static { $this->canIssue = $b; return $this; }
-    public function isReferent(): bool { return in_array('ROLE_REFERENT', $this->roles, true) || $this->isAdmin(); }
+    /** Compte de consultation : lecture seule, pas encadrant. */
+    public function isViewer(): bool { return in_array('ROLE_VIEWER', $this->roles, true); }
+    /** Droit Planning (ou administrateur). */
+    public function canPlan(): bool { return in_array('ROLE_PLANNING', $this->roles, true) || $this->isAdmin(); }
+    /** Droit Pédagogie (ou administrateur). */
+    public function canTeach(): bool { return in_array('ROLE_TRAINING', $this->roles, true) || $this->isAdmin(); }
 }

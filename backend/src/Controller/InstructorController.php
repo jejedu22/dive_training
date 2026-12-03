@@ -13,6 +13,6 @@ class InstructorController extends ApiController
     public function list(EntityManagerInterface $em): JsonResponse
     {
         return $this->json(array_map(fn (User $u) => ['id' => $u->getId(), 'name' => $u->getName()],
-            $em->getRepository(User::class)->findBy(['active' => true], ['name' => 'ASC'])));
+            array_values(array_filter($em->getRepository(User::class)->findBy(['active' => true], ['name' => 'ASC']), fn (User $u) => !$u->isViewer()))));
     }
 }

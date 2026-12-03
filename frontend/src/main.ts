@@ -23,9 +23,9 @@ const router = createRouter({
     { path: '/stagiaires/:id(\\d+)', component: () => import('./views/TraineeView.vue'), props: (r) => ({ id: Number(r.params.id) }), meta: { title: 'Suivi du stagiaire' } },
     { path: '/sections', component: () => import('./views/SectionsView.vue'), meta: { title: 'Sections' } },
     { path: '/slots', component: () => import('./views/SlotsView.vue'), meta: { title: 'Créneaux' } },
-    { path: '/pools', component: () => import('./views/PoolsView.vue'), meta: { referent: true, title: 'Bassins' } },
-    { path: '/cursus', component: () => import('./views/CurriculaView.vue'), meta: { admin: true, title: 'Cursus' } },
-    { path: '/cursus/:code', component: () => import('./views/CurriculumEditView.vue'), props: true, meta: { admin: true, title: 'Modifier un cursus' } },
+    { path: '/pools', component: () => import('./views/PoolsView.vue'), meta: { planner: true, title: 'Bassins' } },
+    { path: '/cursus', component: () => import('./views/CurriculaView.vue'), meta: { pedagogue: true, title: 'Cursus' } },
+    { path: '/cursus/:code', component: () => import('./views/CurriculumEditView.vue'), props: true, meta: { pedagogue: true, title: 'Modifier un cursus' } },
     { path: '/users', component: () => import('./views/UsersView.vue'), meta: { admin: true, title: 'Comptes' } },
     { path: '/account', component: () => import('./views/AccountView.vue'), meta: { title: 'Mon compte' } },
     { path: '/:pathMatch(.*)*', redirect: '/planning' },
@@ -47,7 +47,8 @@ router.beforeEach(async (to) => {
   }
   if (to.path === '/') return `/${auth.prefs.homePage}` // page d'accueil choisie dans « Mon compte »
   if (to.meta.admin && !auth.isAdmin) return '/planning'
-  if (to.meta.referent && !auth.isReferent) return '/planning'
+  if (to.meta.planner && !auth.isPlanner) return '/planning'
+  if (to.meta.pedagogue && !auth.isPedagogue) return '/planning'
   return true
 })
 router.afterEach((to) => {

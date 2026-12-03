@@ -44,7 +44,7 @@ class UserImportTest extends ApiTestCase
         $this->assertMatchesRegularExpression('/^[A-Za-z2-9]{12}$/', $pwd);
         $em->clear();
         $claire = $em->getRepository(User::class)->findOneBy(['email' => 'claire@club.fr']);
-        $this->assertSame(['Claire Dubois', '0612345678', 'E4', true, true], [$claire->getName(), $claire->getPhone(), $claire->getLevel(), $claire->isTsi(), $claire->isReferent()]);
+        $this->assertSame(['Claire Dubois', '0612345678', 'E4', true, true], [$claire->getName(), $claire->getPhone(), $claire->getLevel(), $claire->isTsi(), $claire->canPlan() && $claire->canTeach()]);
         $this->assertSame(['Nouveau nom', 'E2'], [$em->getRepository(User::class)->findOneBy(['email' => 'inst@x.fr'])->getName(), $em->getRepository(User::class)->findOneBy(['email' => 'inst@x.fr'])->getLevel()]);
         // la personne peut se connecter avec le mot de passe provisoire ; elle encadre la section
         $this->assertSame(200, $this->call('POST', '/api/login_check', ['email' => 'claire@club.fr', 'password' => $pwd])[0]);

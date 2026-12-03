@@ -28,6 +28,9 @@ class Section
     /** @var Collection<int, User> */
     #[ORM\ManyToMany(targetEntity: User::class)]
     private Collection $instructors;
+    /** Responsable de la section (un par section, parmi ses encadrants) : choisit les encadrants et les élèves. */
+    #[ORM\ManyToOne, ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?User $manager = null;
     /** @var Collection<int, Diver> */
     #[ORM\ManyToMany(targetEntity: Diver::class)]
     private Collection $divers;
@@ -47,6 +50,20 @@ class Section
     public function getInstructors(): Collection { return $this->instructors; }
     public function getDivers(): Collection { return $this->divers; }
     public function addInstructor(User $u): static { if (!$this->instructors->contains($u)) $this->instructors->add($u); return $this; }
+    public function removeInstructor(User $u): static
+    {
+        $this->instructors->removeElement($u);
+        if ($this->manager === $u) $this->manager = null;
+        return $this;
+    }
+    public function getManager(): ?User { return $this->manager; }
+    /** Le responsable est forcément encadrant de la section. */
+    public function setManager(?User $u): static { $this->manager = $u; if ($u) $this->addInstructor($u); return $this; }
+    public function hasInstructor(User $u): bool { return $this->instructors->contains($u); }
+    /** Choisir les encadrants : le responsable de la section ou le droit Pédagogie. */
+    public function canManage(User $u): bool { return $u->canTeach() || $this->manager === $u; }
+    /** Élèves et informations de la section : ses encadrants, ou les droits Planning / Pédagogie. */
+    public function canEdit(User $u): bool { return $u->canTeach() || $u->canPlan() || $this->hasInstructor($u); }
     public function addDiver(Diver $d): static { if (!$this->divers->contains($d)) $this->divers->add($d); return $this; }
     public function removeDiver(Diver $d): static { $this->divers->removeElement($d); return $this; }
 }

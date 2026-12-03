@@ -9,7 +9,7 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-/** Créneaux horaires du club. Lecture : tous les encadrants. Modification : référents. */
+/** Créneaux horaires du club. Lecture : tous les encadrants. Modification : droit Planning. */
 #[Route('/api/slots')]
 class SlotController extends ApiController
 {
@@ -30,7 +30,7 @@ class SlotController extends ApiController
     }
 
     /** {"label":"Entraînement","weekdays":[1,3],"startTime":"20:00","endTime":"22:00","poolId":null,"validFrom":null,"validUntil":null} */
-    #[Route('', methods: 'POST'), IsGranted('ROLE_REFERENT')]
+    #[Route('', methods: 'POST'), IsGranted('ROLE_PLANNING')]
     public function create(Request $req, SlotService $slots, EntityManagerInterface $em): JsonResponse
     {
         $slot = $slots->hydrate(new ClubSlot(), $this->body($req));
@@ -39,7 +39,7 @@ class SlotController extends ApiController
         return $this->json(Presenter::slot($slot, $slots), 201);
     }
 
-    #[Route('/{id}', methods: 'PUT', requirements: ['id' => '\d+']), IsGranted('ROLE_REFERENT')]
+    #[Route('/{id}', methods: 'PUT', requirements: ['id' => '\d+']), IsGranted('ROLE_PLANNING')]
     public function update(ClubSlot $slot, Request $req, SlotService $slots, EntityManagerInterface $em): JsonResponse
     {
         $slots->hydrate($slot, $this->body($req));
@@ -48,7 +48,7 @@ class SlotController extends ApiController
     }
 
     /** Plan d'occupation : {"allocations":[{"laneId":1,"sectionId":3},{"laneId":2,"sectionId":null}]} */
-    #[Route('/{id}/allocations', methods: 'PUT', requirements: ['id' => '\d+']), IsGranted('ROLE_REFERENT')]
+    #[Route('/{id}/allocations', methods: 'PUT', requirements: ['id' => '\d+']), IsGranted('ROLE_PLANNING')]
     public function allocations(ClubSlot $slot, Request $req, SlotService $slots, EntityManagerInterface $em): JsonResponse
     {
         $d = $this->body($req);
@@ -58,7 +58,7 @@ class SlotController extends ApiController
         return $this->json(Presenter::slot($slot, $slots));
     }
 
-    #[Route('/{id}', methods: 'DELETE', requirements: ['id' => '\d+']), IsGranted('ROLE_REFERENT')]
+    #[Route('/{id}', methods: 'DELETE', requirements: ['id' => '\d+']), IsGranted('ROLE_PLANNING')]
     public function delete(ClubSlot $slot, EntityManagerInterface $em): JsonResponse
     {
         $em->remove($slot);

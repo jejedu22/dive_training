@@ -38,7 +38,7 @@ class UserEnsureAdminCommand extends Command
                     $u = $this->users->create($email, getenv('ADMIN_NAME') ?: 'Administrateur', $password, ['ROLE_ADMIN']);
                     $out->writeln(sprintf('Administrateur créé : %s (aucun administrateur n\'existait ; mot de passe de %d caractères).', $u->getEmail(), mb_strlen($password)));
                 } else {
-                    $u->setRoles(array_unique([...$u->getStoredRoles(), 'ROLE_ADMIN']))->setActive(true);
+                    $u->setRoles(array_diff(array_unique([...$u->getStoredRoles(), 'ROLE_ADMIN']), ['ROLE_VIEWER']))->setActive(true);
                     $this->em->flush();
                     $out->writeln("Aucun administrateur : le compte existant $email est maintenant administrateur (mot de passe inchangé).");
                 }
