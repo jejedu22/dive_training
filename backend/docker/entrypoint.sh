@@ -24,6 +24,8 @@ for i in $(seq 1 30); do
 done
 php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
 php bin/console app:user:ensure-admin
+# Durées de conservation (RGPD) : suppression des données devenues inutiles
+php bin/console app:rgpd:purge || echo "Purge RGPD en échec (non bloquant)"
 php bin/console cache:warmup
 chown -R www-data:www-data var
 exec "$@"

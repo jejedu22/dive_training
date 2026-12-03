@@ -3,7 +3,9 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import UserAvatar from '../components/UserAvatar.vue'
-import { get, put } from '../api'
+import AppDialog from '../components/AppDialog.vue'
+import SiteFooter from '../components/SiteFooter.vue'
+import { api, download, get, put } from '../api'
 import { rolesLabel, useAuth } from '../stores/auth'
 import { useToast } from '../stores/toast'
 import { appBuild, isStandalone, openInstall, reloadLatest } from '../pwa'
@@ -21,6 +23,23 @@ const roleHelp = computed(() => auth.isViewer ? 'Consultation : voit le planning
     auth.isAdmin && 'Administration : comptes, import, « voir en tant que ».'].filter(Boolean).join('\n'))
 
 // --- Profil
+// --- Mes données : export (droit d'accès et portabilité) et suppression du compte (droit à l'effacement)
+const exporting = ref(false)
+async function exportData() {
+  exporting.value = true
+  try { await download('/me/export', 'dive-training-mes-donnees.json') } catch (e) { toast.error(e) } finally { exporting.value = false }
+}
+const deleteOpen = ref(false), deletePassword = ref(''), deleteError = ref('')
+function openDelete() { deletePassword.value = ''; deleteError.value = ''; deleteOpen.value = true }
+async function deleteAccount() {
+  deleteError.value = ''
+  try {
+    await api('DELETE', '/me', { password: deletePassword.value })
+    auth.logout()
+    window.location.assign('/presentation')
+  } catch (e) { deleteError.value = (e as Error).message }
+}
+
 const profile = ref({ name: '', email: '', phone: '', avatarColor: '' })
 const emailPassword = ref('')
 const savingProfile = ref(false)
@@ -202,6 +221,16 @@ onMounted(async () => {
         <div class="row" style="margin-top:1rem"><button class="btn"><AppIcon name="lock" /> Changer le mot de passe</button></div>
       </form>
 
+      <!-- Données personnelles (RGPD) -->
+      <section class="card">
+        <div class="card-head"><div><h2>Mes données</h2><p>Vos droits sur vos données personnelles (<router-link to="/confidentialite">politique de confidentialité</router-link>).</p></div></div>
+        <div class="row">
+          <button class="btn btn-secondary" :disabled="exporting" @click="exportData"><AppIcon name="download" /> Télécharger mes données</button>
+          <button v-if="!auth.user?.impersonatedBy" class="btn btn-ghost danger-text" @click="openDelete">Supprimer mon compte…</button>
+        </div>
+        <p class="muted small" style="margin:.6rem 0 0">Fiches des stagiaires : adressez-vous à un responsable pédagogique du club.</p>
+      </section>
+
       <!-- Application -->
       <section class="card">
         <div class="card-head"><h2>Application</h2></div>
@@ -215,10 +244,26 @@ onMounted(async () => {
         </div>
       </section>
     </div>
+    <SiteFooter compact />
   </div>
+
+  <AppDialog v-model="deleteOpen" title="Supprimer mon compte">
+    <form id="delete-form" class="stack" style="gap:.7rem" @submit.prevent="deleteAccount">
+      <p>Votre compte est supprimé définitivement, dans <strong>tous vos clubs</strong> : profil, droits, sections encadrées, dates de DP.</p>
+      <p class="muted small">Les évaluations que vous avez faites restent dans les livrets des stagiaires, avec votre nom, car elles attestent de leur formation.
+        Seul administrateur d'un club ? Désignez d'abord un autre administrateur.</p>
+      <label class="field">Mot de passe<input v-model="deletePassword" type="password" autocomplete="current-password" required /></label>
+      <div v-if="deleteError" class="alert alert-ko"><AppIcon name="alert" /> <span>{{ deleteError }}</span></div>
+    </form>
+    <template #actions>
+      <button type="button" class="btn btn-ghost" @click="deleteOpen = false">Annuler</button>
+      <button class="btn btn-danger" form="delete-form" :disabled="!deletePassword"><AppIcon name="trash" /> Supprimer définitivement</button>
+    </template>
+  </AppDialog>
 </template>
 
 <style scoped>
+.danger-text { color: var(--ko) }
 .hero { display: flex; align-items: center; gap: 1rem }
 .hero h1 { font-size: 1.35rem }
 .hero p { margin: .15rem 0 0 }

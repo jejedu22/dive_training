@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import AppIcon from '../components/AppIcon.vue'
 import AppDialog from '../components/AppDialog.vue'
-import { get, post, put } from '../api'
+import { del, get, post, put } from '../api'
 import { useAuth } from '../stores/auth'
 import { useToast } from '../stores/toast'
 import { generatePassword } from '../format'
-import type { ClubInfo } from '../types'
+import type { ClubInfo, ClubRequest } from '../types'
 
 /** Clubs (super administrateur) : chaque club est indépendant ; à sa création, il reçoit une copie des cursus de référence. */
 const auth = useAuth(), toast = useToast()
@@ -16,7 +16,31 @@ const showArchived = ref(false)
 const load = async () => {
   try { clubs.value = await get<ClubInfo[]>('/clubs') } catch (e) { toast.error(e) } finally { loaded.value = true }
 }
-onMounted(load)
+onMounted(() => { load(); loadRequests() })
+
+// --- Demandes de création (formulaire public /demande-club)
+const requests = ref<ClubRequest[]>([])
+const showHandled = ref(false)
+const pending = computed(() => requests.value.filter((r) => r.status === 'new'))
+const STATUS = { new: 'en attente', accepted: 'acceptée', rejected: 'refusée' } as const
+async function loadRequests() {
+  try { requests.value = await get<ClubRequest[]>('/clubs/requests') } catch (e) { toast.error(e) }
+}
+async function setRequest(r: ClubRequest, status: 'new' | 'rejected') {
+  try { await put(`/clubs/requests/${r.id}`, { status }); toast.ok(status === 'rejected' ? 'Demande refusée.' : 'Demande remise en attente.'); await loadRequests() } catch (e) { toast.error(e) }
+}
+async function removeRequest(r: ClubRequest) {
+  if (!confirm(`Supprimer la demande de ${r.contactName} (${r.clubName}) ? Ses coordonnées seront effacées.`)) return
+  try { await del(`/clubs/requests/${r.id}`); toast.ok('Demande supprimée.'); await loadRequests() } catch (e) { toast.error(e) }
+}
+/** Accepter : formulaire « Nouveau club » prérempli avec la demande. */
+function accept(r: ClubRequest) {
+  openCreate()
+  form.value = { ...form.value, name: r.clubName, email: r.email, adminName: r.contactName }
+  requestId.value = r.id
+}
+const requestId = ref<number | null>(null)
+const fmtDate = (d: string) => new Date(d).toLocaleDateString('fr-FR')
 
 // --- Nouveau club
 const createOpen = ref(false)
@@ -27,14 +51,16 @@ function openCreate() {
   form.value = { name: '', email: '', adminName: '', password: generatePassword() }
   error.value = ''
   created.value = null
+  requestId.value = null
   createOpen.value = true
 }
 async function create() {
   error.value = ''
   try {
-    const c = await post<ClubInfo & { adminJoined: boolean }>('/clubs', { name: form.value.name, admin: { email: form.value.email, name: form.value.adminName, password: form.value.password } })
+    const c = await post<ClubInfo & { adminJoined: boolean }>('/clubs', { name: form.value.name, admin: { email: form.value.email, name: form.value.adminName, password: form.value.password }, ...(requestId.value ? { requestId: requestId.value } : {}) })
     created.value = { club: c.name, email: form.value.email.trim().toLowerCase(), password: c.adminJoined ? null : form.value.password }
     await load()
+    if (requestId.value) await loadRequests()
     // le sélecteur de club du super administrateur se met à jour
     auth.user = null
     await auth.fetchMe()
@@ -66,6 +92,32 @@ async function toggleArchive(c: ClubInfo) {
     </div>
     <button class="btn" @click="openCreate"><AppIcon name="plus" /> Nouveau club</button>
   </div>
+
+  <section v-if="requests.length" class="requests">
+    <div class="req-head">
+      <h2>Demandes de création <span v-if="pending.length" class="chip chip-primary">{{ pending.length }} en attente</span></h2>
+      <label v-if="requests.length > pending.length" class="check"><input v-model="showHandled" type="checkbox" /> Afficher les demandes traitées</label>
+    </div>
+    <p v-if="!pending.length && !showHandled" class="muted small">Aucune demande en attente.</p>
+    <article v-for="r in requests.filter((x) => showHandled || x.status === 'new')" :key="r.id" class="card req" :class="r.status">
+      <div class="info">
+        <strong>{{ r.clubName }}</strong><span v-if="r.city" class="muted">{{ r.city }}</span><span v-if="r.affiliation" class="chip">{{ r.affiliation }}</span>
+        <span class="chip" :class="{ 'chip-primary': r.status === 'new' }">{{ STATUS[r.status] }}</span>
+        <small>{{ r.contactName }} · <a :href="`mailto:${r.email}`">{{ r.email }}</a><template v-if="r.phone"> · <a :href="`tel:${r.phone}`">{{ r.phone }}</a></template>
+          · reçue le {{ fmtDate(r.createdAt) }}</small>
+        <small v-if="r.message" class="msg">« {{ r.message }} »</small>
+        <small v-if="r.handledAt" class="muted">{{ STATUS[r.status] }} le {{ fmtDate(r.handledAt) }} par {{ r.handledBy }}<template v-if="r.club"> · club {{ r.club.name }}</template></small>
+      </div>
+      <div class="row actions">
+        <template v-if="r.status === 'new'">
+          <button class="btn btn-ok btn-sm" @click="accept(r)"><AppIcon name="check" :size="15" /> Créer le club</button>
+          <button class="btn btn-ghost btn-sm" @click="setRequest(r, 'rejected')">Refuser</button>
+        </template>
+        <button v-else-if="r.status === 'rejected'" class="btn btn-ghost btn-sm" @click="setRequest(r, 'new')">Remettre en attente</button>
+        <button class="btn btn-ghost btn-sm btn-icon" title="Supprimer la demande" @click="removeRequest(r)"><AppIcon name="trash" :size="15" /></button>
+      </div>
+    </article>
+  </section>
 
   <label v-if="clubs.some((c) => c.archived)" class="check archived-filter"><input v-model="showArchived" type="checkbox" /> Afficher les clubs archivés</label>
   <div class="list">
@@ -102,6 +154,7 @@ async function toggleArchive(c: ClubInfo) {
           </div>
         </div>
       </fieldset>
+      <p v-if="requestId" class="alert alert-info small"><AppIcon name="info" :size="15" /> Création à partir d'une demande : elle sera marquée acceptée.</p>
       <p class="muted small">Le club reçoit une copie des cursus de référence (N1, N2, N3, Initiateur), qu'il pourra adapter.</p>
     </form>
     <template v-else>
@@ -127,6 +180,13 @@ async function toggleArchive(c: ClubInfo) {
 </template>
 
 <style scoped>
+.requests { margin-bottom: 1.5rem }
+.req-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .5rem }
+.req-head h2 { font-size: 1.1rem; margin: 0; display: flex; align-items: center; gap: .5rem }
+.req { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: .8rem 1rem; margin-bottom: .5rem }
+.req.new { box-shadow: inset 4px 0 0 var(--warn) }
+.req.rejected, .req.accepted { opacity: .7 }
+.msg { white-space: pre-wrap; font-style: italic }
 .small { font-size: .85rem }
 .archived-filter { display: flex; align-items: center; gap: .45rem; margin-bottom: .6rem }
 .list { display: flex; flex-direction: column; gap: .5rem }

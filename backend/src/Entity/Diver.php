@@ -24,6 +24,9 @@ class Diver implements ClubScoped
     /** Stagiaire archivé : n'apparaît plus dans les listes, son suivi reste consultable. */
     #[ORM\Column(options: ['default' => false])]
     private bool $archived = false;
+    /** Date d'archivage : les données sont supprimées 3 ans après (app:rgpd:purge). */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $archivedAt = null;
     /** @var Collection<int, Enrolment> */
     #[ORM\OneToMany(targetEntity: Enrolment::class, mappedBy: 'diver', cascade: ['remove'])]
     #[ORM\OrderBy(['startedAt' => 'DESC'])]
@@ -41,7 +44,13 @@ class Diver implements ClubScoped
     public function getLicence(): ?string { return $this->licence; }
     public function setLicence(?string $v): static { $this->licence = $v; return $this; }
     public function isArchived(): bool { return $this->archived; }
-    public function setArchived(bool $b): static { $this->archived = $b; return $this; }
+    public function setArchived(bool $b): static
+    {
+        if ($b !== $this->archived) $this->archivedAt = $b ? new \DateTimeImmutable() : null;
+        $this->archived = $b;
+        return $this;
+    }
+    public function getArchivedAt(): ?\DateTimeImmutable { return $this->archivedAt; }
     /** @return Collection<int, Enrolment> */
     public function getEnrolments(): Collection { return $this->enrolments; }
     public function getFullName(): string { return trim($this->firstName . ' ' . $this->lastName); }

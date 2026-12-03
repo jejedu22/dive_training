@@ -2,7 +2,7 @@
 namespace App\Controller;
 
 use App\Club\{ClubContext, ClubService};
-use App\Entity\{Club, Diver, Membership, Section, User};
+use App\Entity\{Club, ClubRequest, Diver, Membership, Section, User};
 use App\Service\UserManager;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\{JsonResponse, Request};
@@ -24,7 +24,8 @@ class ClubController extends ApiController
 
     /**
      * Nouveau club, avec ses cursus (copie des cursus de référence) et son premier administrateur :
-     * {"name":"Club X","admin":{"email","name","password"}} — e-mail déjà connu : le compte est rattaché au club.
+     * {"name":"Club X","admin":{"email","name","password"},"requestId"?} — e-mail déjà connu : le compte est rattaché au club.
+     * "requestId" : demande de création à l'origine du club, marquée acceptée.
      */
     #[Route('', methods: 'POST')]
     public function create(Request $req, UserManager $users): JsonResponse
@@ -36,7 +37,11 @@ class ClubController extends ApiController
         $existing = $this->em->getRepository(User::class)->findOneBy(['email' => $email]);
         if (!$existing && (trim((string) ($a['name'] ?? '')) === '' || empty($a['password']))) throw new BadRequestHttpException('Nouveau compte : nom et mot de passe requis');
 
+        $request = isset($d['requestId']) ? $this->em->find(ClubRequest::class, (int) $d['requestId']) : null;
+        if (isset($d['requestId']) && (!$request || $request->getStatus() !== ClubRequest::NEW)) throw new BadRequestHttpException('Demande introuvable ou déjà traitée');
+
         $club = $this->clubs->create((string) ($d['name'] ?? ''));
+        $request?->handle(ClubRequest::ACCEPTED, $this->getUser()->getName(), $club);
         $previous = ClubContext::club();
         $this->context->enter($club);
         try {
@@ -50,6 +55,43 @@ class ClubController extends ApiController
             $this->context->enter($previous);
         }
         return $this->json($this->present($club) + ['adminJoined' => (bool) $existing], 201);
+    }
+
+    /** Demandes de création de club (formulaire public), les plus récentes d'abord. */
+    #[Route('/requests', methods: 'GET')]
+    public function requests(): JsonResponse
+    {
+        return $this->json(array_map(fn (ClubRequest $r) => $this->presentRequest($r),
+            $this->em->getRepository(ClubRequest::class)->findBy([], ['createdAt' => 'DESC'], 200)));
+    }
+
+    /** Refuser une demande, ou la remettre en attente : {"status":"rejected"|"new"}. L'acceptation passe par la création du club. */
+    #[Route('/requests/{id}', methods: 'PUT', requirements: ['id' => '\d+'])]
+    public function handleRequest(ClubRequest $r, Request $req): JsonResponse
+    {
+        $status = (string) ($this->body($req)['status'] ?? '');
+        if (!in_array($status, [ClubRequest::REJECTED, ClubRequest::NEW], true)) throw new BadRequestHttpException('Statut invalide');
+        if ($r->getStatus() === ClubRequest::ACCEPTED) throw new ConflictHttpException('Demande déjà acceptée : le club existe');
+        $r->handle($status, $this->getUser()->getName());
+        $this->em->flush();
+        return $this->json($this->presentRequest($r));
+    }
+
+    /** Suppression d'une demande (droit à l'effacement du demandeur). */
+    #[Route('/requests/{id}', methods: 'DELETE', requirements: ['id' => '\d+'])]
+    public function deleteRequest(ClubRequest $r): JsonResponse
+    {
+        $this->em->remove($r);
+        $this->em->flush();
+        return $this->json(null, 204);
+    }
+
+    private function presentRequest(ClubRequest $r): array
+    {
+        return ['id' => $r->getId(), 'clubName' => $r->getClubName(), 'city' => $r->getCity(), 'affiliation' => $r->getAffiliation(),
+            'contactName' => $r->getContactName(), 'email' => $r->getEmail(), 'phone' => $r->getPhone(), 'message' => $r->getMessage(),
+            'status' => $r->getStatus(), 'createdAt' => $r->getCreatedAt()->format(\DATE_ATOM), 'handledAt' => $r->getHandledAt()?->format(\DATE_ATOM),
+            'handledBy' => $r->getHandledBy(), 'club' => $r->getClub() ? ['id' => $r->getClub()->getId(), 'name' => $r->getClub()->getName()] : null];
     }
 
     /** {"name"?, "archived"?} */

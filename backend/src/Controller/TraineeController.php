@@ -2,6 +2,7 @@
 namespace App\Controller;
 
 use App\Entity\{Diver, Enrolment, Evaluation, Section, ShareLink, TeachingSession};
+use App\Privacy\Eraser;
 use App\Service\TraineePdf;
 use Symfony\Component\HttpFoundation\Response;
 use App\Service\Presenter;
@@ -121,6 +122,18 @@ class TraineeController extends ApiController
         array_key_exists('archived', $d) && $diver->setArchived((bool) $d['archived']);
         $this->em->flush();
         return $this->json($this->fiche($diver));
+    }
+
+    /**
+     * Effacement définitif du stagiaire (droit à l'effacement) : fiche, cursus, évaluations, présences et liens.
+     * Réservé au droit Pédagogie ; pour garder l'historique, archiver plutôt.
+     */
+    #[Route('/api/trainees/{id}', methods: 'DELETE', requirements: ['id' => '\d+'])]
+    public function delete(Diver $diver, Eraser $eraser): JsonResponse
+    {
+        if (!$this->getUser()->canTeach()) throw new AccessDeniedHttpException('Suppression définitive : droit Pédagogie requis');
+        $eraser->eraseDiver($diver);
+        return $this->json(null, 204);
     }
 
     /** Inscrit le stagiaire à un cursus : {"curriculum":"N2","startedAt":"2026-09-15"} */

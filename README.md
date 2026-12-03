@@ -9,6 +9,20 @@ Plusieurs clubs indépendants partagent l'application (une seule adresse) : chac
 - Le **super administrateur** (compte `ADMIN_EMAIL`) accède à tous les clubs avec tous les droits et gère les clubs (menu « Clubs ») : création avec son premier administrateur, renommage, archivage.
 - Le niveau E1–E4, le TSI, le nom, l'e-mail et le mot de passe sont personnels ; un administrateur de club ne les modifie que pour un compte qui n'appartient qu'à son club.
 
+## Site public, mentions légales et RGPD
+- Pages publiques :
+  - `/` : présentation, pour les visiteurs ; un compte connecté arrive sur sa page d'accueil ;
+  - `/mentions-legales` ;
+  - `/confidentialite` ;
+  - `/demande-club` : formulaire de demande de création de club. Les demandes apparaissent dans le menu « Clubs » du super administrateur, qui crée le club à partir de la demande ou la refuse.
+- Mentions légales : renseigner les variables `LEGAL_*` de `.env` (éditeur, directeur de publication, hébergeur, contact RGPD).
+- Droits des personnes :
+  - « Mon compte » : *Télécharger mes données*, *Supprimer mon compte* ;
+  - fiche stagiaire : *Supprimer définitivement* (droit Pédagogie).
+- Durées de conservation appliquées par `php bin/console app:rgpd:purge`, lancée à chaque démarrage (`--dry-run` pour simuler).
+- Aucun cookie ni traceur : pas de bandeau de consentement.
+- Registre des traitements, sous-traitance, information des adhérents et des mineurs, liste de contrôle : [docs/RGPD.md](docs/RGPD.md). **À faire relire** : ce n'est pas un avis juridique.
+
 ## Comptes et droits
 Les encadrants ont un compte, ainsi que, si besoin, des comptes de **consultation** (bureau). Les élèves sont de simples fiches.
 

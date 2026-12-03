@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import AppDialog from '../components/AppDialog.vue'
 import InitiatorBook from '../components/InitiatorBook.vue'
@@ -14,7 +15,7 @@ import type { Enrolment, EvaluationEntry, MftCompetency, Place, SkillStatus, Tra
 
 /** Fiche de suivi d'un stagiaire : grille des compétences du MFT, évaluations, prérequis et délivrance. */
 const props = defineProps<{ id: number }>()
-const auth = useAuth(), toast = useToast()
+const auth = useAuth(), toast = useToast(), router = useRouter()
 const { mft, load: loadMft, curriculum } = useMft()
 const t = ref<Trainee | null>(null)
 const error = ref('')
@@ -133,6 +134,16 @@ function openEdit() {
 }
 async function saveEdit() {
   if (await run(() => put<Trainee>(`/trainees/${props.id}`, editForm.value), 'Fiche modifiée.')) editOpen.value = false
+}
+/** Droit à l'effacement : fiche, cursus, évaluations, présences et liens supprimés sans retour possible. */
+async function erase() {
+  const name = `${t.value!.firstName} ${t.value!.lastName}`
+  if (prompt(`Supprimer définitivement ${name} ? Fiche, cursus, évaluations, présences et liens de partage seront effacés, sans retour possible.\n\nPour confirmer, tapez SUPPRIMER :`)?.trim().toUpperCase() !== 'SUPPRIMER') return
+  try {
+    await del(`/trainees/${props.id}`)
+    toast.ok(`${name} : données supprimées.`)
+    router.push('/stagiaires')
+  } catch (e) { toast.error(e) }
 }
 const toggleArchive = () => run(() => put<Trainee>(`/trainees/${props.id}`, { archived: !t.value!.archived }), t.value!.archived ? 'Stagiaire réactivé(e).' : 'Stagiaire archivé(e).')
 
@@ -394,9 +405,11 @@ const statuses: Exclude<SkillStatus, 'NT'>[] = ['ECA', 'A', 'V']
           <label class="field">Nom<input v-model="editForm.lastName" required maxlength="80" /></label>
         </div>
         <label class="field">N° de licence<input v-model="editForm.licence" maxlength="30" /></label>
-        <p class="muted small">Les sections du stagiaire se gèrent depuis la page Sections.</p>
+        <p class="muted small">Les sections du stagiaire se gèrent depuis la page Sections.
+          Une fiche archivée est supprimée automatiquement 3 ans après son archivage.</p>
       </form>
       <template #actions>
+        <button v-if="auth.isPedagogue" type="button" class="btn btn-ghost danger-link" @click="erase">Supprimer définitivement</button>
         <button type="button" class="btn btn-ghost" @click="editOpen = false; toggleArchive()">{{ t.archived ? 'Réactiver' : 'Archiver' }}</button>
         <button class="btn" form="edit-form"><AppIcon name="check" /> Enregistrer</button>
       </template>
@@ -405,6 +418,7 @@ const statuses: Exclude<SkillStatus, 'NT'>[] = ['ECA', 'A', 'V']
 </template>
 
 <style scoped>
+.danger-link { color: var(--ko); margin-right: auto }
 .back { display: inline-flex; align-items: center; gap: .25rem; text-decoration: none; font-weight: 600; margin-bottom: .5rem }
 .chips { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; margin: .3rem 0 0 }
 .small { font-size: .85rem }

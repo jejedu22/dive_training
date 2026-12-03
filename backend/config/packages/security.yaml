@@ -23,6 +23,7 @@ security:
         - { path: ^/api/login_check, roles: PUBLIC_ACCESS }
         - { path: ^/api/health, roles: PUBLIC_ACCESS }
         - { path: ^/api/public/, roles: PUBLIC_ACCESS }   # liens de partage du planning (lecture seule)
+        - { path: ^/api/site/, roles: PUBLIC_ACCESS }     # site public : mentions légales, demande de création de club
         - { path: ^/api, roles: ROLE_USER }   # encadrants et comptes de consultation
     role_hierarchy:
         ROLE_PLANNING: ROLE_INSTRUCTOR

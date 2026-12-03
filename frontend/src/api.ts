@@ -26,7 +26,8 @@ export const setAdminToken = (t: string | null) => (t ? localStorage.setItem(ADM
 export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`/api${path}`, {
     method,
-    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    // site public : jamais de jeton (un jeton expiré ferait refuser la requête)
+    headers: { 'Content-Type': 'application/json', ...(path.startsWith('/site/') ? {} : authHeaders()) },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (res.status === 401 && path !== '/login_check' && path !== '/me/password') {
@@ -51,7 +52,7 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
 export const get = <T>(p: string) => api<T>('GET', p)
 export const post = <T>(p: string, b?: unknown) => api<T>('POST', p, b ?? {})
 export const put = <T>(p: string, b: unknown) => api<T>('PUT', p, b)
-export const del = <T>(p: string) => api<T>('DELETE', p)
+export const del = <T>(p: string, b?: unknown) => api<T>('DELETE', p, b)
 
 /** Télécharge un fichier de l'API (ex. PDF) avec le jeton de connexion. */
 export async function download(path: string, filename: string) {

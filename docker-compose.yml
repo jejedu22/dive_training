@@ -26,6 +26,18 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       ADMIN_NAME: ${ADMIN_NAME:-Administrateur}
       CLUB_NAME: ${CLUB_NAME:-Mon club}
+      # mentions légales et contact RGPD (pages publiques)
+      LEGAL_PUBLISHER: ${LEGAL_PUBLISHER:-}
+      LEGAL_STATUS: ${LEGAL_STATUS:-}
+      LEGAL_ADDRESS: ${LEGAL_ADDRESS:-}
+      LEGAL_SIRET: ${LEGAL_SIRET:-}
+      LEGAL_EMAIL: ${LEGAL_EMAIL:-}
+      LEGAL_DIRECTOR: ${LEGAL_DIRECTOR:-}
+      LEGAL_HOST: ${LEGAL_HOST:-}
+      LEGAL_HOST_ADDRESS: ${LEGAL_HOST_ADDRESS:-}
+      LEGAL_HOST_CONTACT: ${LEGAL_HOST_CONTACT:-}
+      LEGAL_DPO_EMAIL: ${LEGAL_DPO_EMAIL:-}
+      LEGAL_UPDATED_AT: ${LEGAL_UPDATED_AT:-}
       APP_TIMEZONE: ${APP_TIMEZONE:-Europe/Paris}
     volumes: [jwtkeys:/var/www/html/config/jwt]
     depends_on:

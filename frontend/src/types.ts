@@ -141,3 +141,30 @@ export interface DirectorPlanning { from: string; to: string; dates: DirectorDat
 export interface ClubRef { id: number; name: string; archived?: boolean }
 /** Écran Clubs (super administrateur). */
 export interface ClubInfo { id: number; name: string; archived: boolean; createdAt: string; members: number; admins: string[]; sections: number; divers: number }
+
+/** Informations légales de l'instance (variables LEGAL_* du backend ; null = à compléter). */
+export interface SiteInfo {
+  name: string
+  publisher: { name: string | null; status: string | null; address: string | null; siret: string | null; email: string | null; director: string | null }
+  host: { name: string | null; address: string | null; contact: string | null }
+  dpoEmail: string | null
+  affiliations: string[]
+  updatedAt: string | null
+}
+
+/** Demande de création de club (formulaire public), traitée par le super administrateur. */
+export interface ClubRequest {
+  id: number
+  clubName: string
+  city: string | null
+  affiliation: string | null
+  contactName: string
+  email: string
+  phone: string | null
+  message: string | null
+  status: 'new' | 'accepted' | 'rejected'
+  createdAt: string
+  handledAt: string | null
+  handledBy: string | null
+  club: { id: number; name: string } | null
+}

@@ -1,0 +1,14 @@
+/* Pages publiques de texte : mentions légales, confidentialité, demande de club */
+.legal { max-width: 780px; margin: 0 auto; line-height: 1.6 }
+.back { display: inline-block; margin-bottom: .75rem; font-size: .9rem }
+h1 { margin: 0 0 1rem }
+h2 { font-size: 1.15rem; margin: 1.75rem 0 .5rem; padding-top: .25rem }
+h3 { font-size: 1rem; margin: 1.1rem 0 .3rem }
+ul { padding-left: 1.3rem; margin: .4rem 0 }
+li { margin: .2rem 0 }
+.alert-warn { background: var(--warn-50); color: #6a4800; border-radius: 8px; padding: .6rem .8rem }
+.table-wrap { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; margin: .5rem 0 }
+th, td { border: 1px solid var(--line); padding: .45rem .55rem; text-align: left; vertical-align: top }
+th { background: var(--primary-50) }
+.toc { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: .75rem 1rem .75rem 2rem; font-size: .92rem }

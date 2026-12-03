@@ -14,7 +14,12 @@ const router = createRouter({
     { path: '/login', component: () => import('./views/LoginView.vue'), meta: { public: true, title: 'Connexion' } },
     // planning partagé par lien : sans compte
     { path: '/partage/:token', component: () => import('./views/PublicPlanningView.vue'), props: true, meta: { public: true, title: 'Planning partagé' } },
-    { path: '/', component: { render: () => null } }, // redirigé vers la page d'accueil choisie (voir beforeEach)
+    // site public : présentation (accueil des visiteurs non connectés), mentions légales, confidentialité, demande de club
+    { path: '/', component: () => import('./views/LandingView.vue'), meta: { public: true, landing: true, title: 'Le carnet de bord des clubs de plongée' } },
+    { path: '/presentation', component: () => import('./views/LandingView.vue'), meta: { public: true, title: 'Présentation' } },
+    { path: '/mentions-legales', component: () => import('./views/LegalView.vue'), meta: { public: true, title: 'Mentions légales' } },
+    { path: '/confidentialite', component: () => import('./views/PrivacyView.vue'), meta: { public: true, title: 'Politique de confidentialité' } },
+    { path: '/demande-club', component: () => import('./views/ClubRequestView.vue'), meta: { public: true, title: 'Créer l\'espace de votre club' } },
     { path: '/planning', component: () => import('./views/PlanningView.vue'), meta: { title: 'Planning' } },
     { path: '/occupation', redirect: '/planning' }, // ancienne page « Lignes d'eau »
     { path: '/dp', component: () => import('./views/DirectorsView.vue'), meta: { title: 'Planning des DP' } },
@@ -37,6 +42,10 @@ const pinia = createPinia()
 const app = createApp(App).use(pinia).use(router)
 
 router.beforeEach(async (to) => {
+  // accueil : présentation pour les visiteurs, page d'accueil choisie pour les connectés
+  if (to.meta.landing && getToken()) {
+    try { await useAuth(pinia).fetchMe(); return `/${useAuth(pinia).prefs.homePage}` } catch { return true }
+  }
   if (to.meta.public) return true
   if (!getToken()) return '/login'
   const auth = useAuth(pinia)
@@ -46,7 +55,6 @@ router.beforeEach(async (to) => {
     auth.logout()
     return '/login'
   }
-  if (to.path === '/') return `/${auth.prefs.homePage}` // page d'accueil choisie dans « Mon compte »
   // super administrateur sans club (aucun club créé) : écran Clubs
   if (auth.isSuperAdmin && !auth.user?.club && to.path !== '/clubs' && to.path !== '/account') return '/clubs'
   if (to.meta.superAdmin && !auth.isSuperAdmin) return '/planning'

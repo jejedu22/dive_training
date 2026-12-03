@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, ref, watch } from 'vue'
 import AppIcon from '../components/AppIcon.vue'
 import PlanningTable from '../components/PlanningTable.vue'
 import PublicTrainee from '../components/PublicTrainee.vue'
+import SiteFooter from '../components/SiteFooter.vue'
 import { usePeriod } from '../composables/period'
 import type { Planning, Trainee } from '../types'
 
@@ -150,6 +151,7 @@ async function downloadPdf(enrolmentId?: number) {
       <p class="muted small foot">Planning en lecture seule, partagé par le club.</p>
     </template>
     <p v-else class="empty">Chargement…</p>
+    <SiteFooter compact />
   </div>
 </template>
 

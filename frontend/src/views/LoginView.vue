@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { ApiError, get } from '../api'
 import { useAuth } from '../stores/auth'
 import AppIcon from '../components/AppIcon.vue'
+import SiteFooter from '../components/SiteFooter.vue'
 import { appBuild, isStandalone, openInstall, reloadLatest } from '../pwa'
 import type { Health } from '../types'
 
@@ -55,9 +56,11 @@ async function submit() {
       <ul v-if="hints.length" class="hints"><li v-for="h in hints" :key="h">{{ h }}</li></ul>
       <button class="btn" :disabled="loading">{{ loading ? 'Connexion…' : 'Se connecter' }}</button>
     </form>
-    <p class="muted foot">Pas de compte ? Demandez-le à un administrateur du club.</p>
+    <p class="muted foot">Pas de compte ? Demandez-le à un administrateur du club.<br />
+      Votre club n'utilise pas encore Dive Training ? <router-link to="/demande-club">Demandez la création de son espace</router-link></p>
     <button v-if="!isStandalone" type="button" class="btn btn-secondary install" @click="openInstall"><AppIcon name="download" /> Installer l'application</button>
     <p class="muted version">Version du {{ appBuild }} · <a href="#" @click.prevent="reloadLatest">charger la dernière version</a></p>
+    <SiteFooter compact />
   </div>
 </template>
 
@@ -71,7 +74,7 @@ form { display: flex; flex-direction: column; gap: .85rem; padding: 1.4rem }
 form .btn { width: 100%; margin-top: .25rem; min-height: 44px }
 .alert { margin: 0 }
 .hints { font-size: .85rem; color: #6a4800; background: var(--warn-50); border-radius: 8px; padding: .6rem .6rem .6rem 1.6rem; margin: 0 }
-.foot { text-align: center; font-size: .88rem }
+.foot { text-align: center; font-size: .88rem; line-height: 1.6 }
 .install { display: flex; margin: .5rem auto 0 }
 .version { text-align: center; font-size: .78rem; margin-top: 1rem }
 </style>
