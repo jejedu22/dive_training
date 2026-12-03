@@ -1,6 +1,7 @@
 <?php
 namespace App\Controller;
 
+use App\Club\ClubContext;
 use App\Entity\ShareLink;
 use App\Service\{PlanningPdf, PlanningService, SlotService, TraineePdf};
 use App\Training\TrainingService;
@@ -21,6 +22,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  */
 class ShareController extends ApiController
 {
+    public function __construct(private ClubContext $clubs) {}
+
     #[Route('/api/share-links', methods: 'GET'), IsGranted('ROLE_PLANNING')]
     public function list(EntityManagerInterface $em): JsonResponse
     {
@@ -119,7 +122,9 @@ class ShareController extends ApiController
     /** $kind : 'planning' ou 'trainee' (un lien ne donne accès qu'à ce pour quoi il a été créé). */
     private function valid(string $token, Request $req, EntityManagerInterface $em, SlotService $slots, ?string $kind = null): ShareLink
     {
-        $link = $em->getRepository(ShareLink::class)->findOneBy(['token' => $token]);
+        // le jeton désigne le club : recherche dans tous les clubs, puis accès limité à ce club
+        $link = $this->clubs->unfiltered(fn () => $em->getRepository(ShareLink::class)->findOneBy(['token' => $token]));
+        if ($link) $this->clubs->enter($link->getClub());
         $now = new \DateTimeImmutable('now', $slots->timezone());
         if ($link && $kind && ($kind === 'trainee') !== ($link->getDiver() !== null)) $link = null;
         if (!$link || !$link->isValid($now)) {

@@ -3,12 +3,15 @@ namespace App\Entity;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use App\Club\{ClubOwned, ClubScoped};
 use Doctrine\ORM\Mapping as ORM;
 
 /** Bassin / fosse. */
 #[ORM\Entity]
-class Pool
+class Pool implements ClubScoped
 {
+    use ClubOwned;
+
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
     private ?int $id = null;
     #[ORM\Column(length: 120)]

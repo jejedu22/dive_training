@@ -53,7 +53,7 @@ class UserAuthTest extends WebTestCase
 
     public function testEnsureAdminCreatesFirstAccountOnlyOnce(): void
     {
-        $this->assertStringContainsString('Administrateur créé : admin@club.fr', $this->ensureAdmin());
+        $this->assertStringContainsString('Super administrateur créé : admin@club.fr', $this->ensureAdmin());
         $this->assertStringContainsString('ne correspond à aucun compte', $this->ensureAdmin('autre@club.fr'), 'pas de second compte créé, mais un diagnostic');
         // e-mail normalisé : la casse et les espaces ne bloquent pas la connexion
         [$code, $data] = $this->login(' ADMIN@club.FR', 'secret123');
@@ -93,12 +93,14 @@ class UserAuthTest extends WebTestCase
         [$code] = $this->call('GET', '/api/me', null, $t['token']);
         $this->assertSame(401, $code);
 
-        // garde-fous sur l'administrateur
-        [, $me] = $this->call('GET', '/api/me', null, $admin);
-        [$code] = $this->call('PUT', "/api/users/{$me['id']}", ['active' => false], $admin);
-        $this->assertSame(400, $code);
-        [$code] = $this->call('PUT', "/api/users/{$me['id']}", ['roles' => []], $admin);
-        $this->assertSame(400, $code);
+        // garde-fous sur l'administrateur du club (le super administrateur n'est pas membre du club)
+        $this->call('POST', '/api/users', ['email' => 'chef@club.fr', 'name' => 'Chef', 'password' => 'motdepasse', 'roles' => ['ROLE_ADMIN']], $admin);
+        [, $tc] = $this->login('chef@club.fr', 'motdepasse');
+        [, $me] = $this->call('GET', '/api/me', null, $tc['token']);
+        [$code] = $this->call('PUT', "/api/users/{$me['id']}", ['active' => false], $tc['token']);
+        $this->assertSame(400, $code, 'se désactiver soi-même');
+        [$code] = $this->call('PUT', "/api/users/{$me['id']}", ['roles' => []], $tc['token']);
+        $this->assertSame(400, $code, 'dernier administrateur du club');
     }
 
     public function testChangeOwnPassword(): void

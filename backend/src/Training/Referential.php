@@ -53,7 +53,7 @@ final class Referential
 
     public function definition(string $code): ?CurriculumDefinition
     {
-        return $this->em->find(CurriculumDefinition::class, $code);
+        return $this->em->getRepository(CurriculumDefinition::class)->findOneBy(['code' => $code]); // club courant (filtre)
     }
 
     public function isDefault(string $code): bool

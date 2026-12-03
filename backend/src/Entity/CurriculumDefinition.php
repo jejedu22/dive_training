@@ -1,16 +1,22 @@
 <?php
 namespace App\Entity;
 
+use App\Club\{ClubOwned, ClubScoped};
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Cursus modifié par un administrateur (ou créé par le club). Sans enregistrement, le cursus garde
- * les valeurs par défaut du MFT (App\Training\Mft::defaults()).
+ * Cursus d'un club : copie des cursus du MFT faite à la création du club (puis modifiable par le droit Pédagogie),
+ * ou cursus créé par le club. Sans enregistrement, le cursus prend les valeurs par défaut du MFT (App\Training\Mft::defaults()).
  */
 #[ORM\Entity]
-class CurriculumDefinition
+#[ORM\UniqueConstraint(columns: ['club_id', 'code'])]
+class CurriculumDefinition implements ClubScoped
 {
-    #[ORM\Id, ORM\Column(length: 10)]
+    use ClubOwned;
+
+    #[ORM\Id, ORM\GeneratedValue, ORM\Column]
+    private ?int $id = null;
+    #[ORM\Column(length: 10)]
     private string $code;
     #[ORM\Column(type: 'json')]
     private array $data = [];

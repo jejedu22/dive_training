@@ -1,6 +1,7 @@
 <?php
 namespace App\Entity;
 
+use App\Club\{ClubOwned, ClubScoped};
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -10,8 +11,10 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity]
 #[ORM\UniqueConstraint(columns: ['slot_id', 'lane_id', 'section_id'])]
-class SlotAllocation
+class SlotAllocation implements ClubScoped
 {
+    use ClubOwned;
+
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
     private ?int $id = null;
     #[ORM\ManyToOne(inversedBy: 'allocations'), ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]

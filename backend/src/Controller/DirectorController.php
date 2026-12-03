@@ -91,7 +91,7 @@ class DirectorController extends ApiController
             return $this->json(['director' => null, 'repeated' => 0]);
         }
         $user = $this->em->find(User::class, (int) $d['userId']) ?? throw $this->createNotFoundException('Encadrant introuvable');
-        if (!$user->isActive() || !$user->isDp() || $user->getLevel() === null) throw new BadRequestHttpException('Le DP doit être un encadrant actif, case « DP » cochée et niveau E1 à E4 renseigné dans Comptes');
+        if (!$user->isActive() || !$user->membership()?->isActive() || !$user->isDp() || $user->getLevel() === null) throw new BadRequestHttpException('Le DP doit être un encadrant actif, case « DP » cochée et niveau E1 à E4 renseigné dans Comptes');
         $note = trim((string) ($d['note'] ?? ''));
         if (mb_strlen($note) > 160) throw new BadRequestHttpException('Note : 160 caractères maximum');
         $by = $this->getUser()->getName();

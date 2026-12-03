@@ -9,6 +9,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * Import de comptes encadrants depuis un tableau (CSV / Excel lu par le navigateur).
  * Chaque ligne : email, name, phone?, level? (E1-E4, initiateur, MF1, MF2), role? (encadrant, planning, pédagogie, administrateur, consultation — plusieurs possibles ; « référent » = planning + pédagogie),
  * tsi? (oui/non), dp? (oui/non : peut être directeur de plongée), sections? (noms séparés par « ; » ou « , »).
+ * Un e-mail déjà connu dans un autre club : le compte est rattaché au club (action « join »).
  * dryRun : vérifie tout sans rien enregistrer. Sinon crée les comptes (mot de passe provisoire généré, renvoyé une seule fois)
  * et, si $update, met à jour les comptes existants (nom, téléphone, niveau, TSI, rôle, sections ajoutées).
  */
@@ -25,7 +26,7 @@ final class UserImporter
         foreach ($this->em->getRepository(Section::class)->findAll() as $s) $sections[$this->norm($s->getName())] = $s;
         $seen = [];
         $results = [];
-        $count = ['created' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => 0];
+        $count = ['created' => 0, 'joined' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => 0];
 
         foreach ($rows as $i => $raw) {
             $line = (int) ($raw['line'] ?? $i + 1);
@@ -54,14 +55,27 @@ final class UserImporter
                 }
 
                 $existing = $this->em->getRepository(User::class)->findOneBy(['email' => $email]);
-                if ($existing) {
+                if ($existing && !$existing->membership()) {
+                    // compte d'un autre club : rattaché à ce club, sans toucher à ses données personnelles
+                    $r['action'] = 'join';
+                    $r['messages'][] = 'Compte existant (autre club) : ajouté au club';
+                    if (!$dryRun) {
+                        $existing->setRoles($roles ?? []);
+                        if ($dp !== null) $existing->setDp($dp);
+                        foreach ($wanted as $s) $s->addInstructor($existing);
+                    }
+                    $count['joined']++;
+                } elseif ($existing) {
                     if (!$update) { $r['action'] = 'skip'; $r['messages'][] = 'Compte déjà existant'; $count['skipped']++; $results[] = $r; continue; }
                     $r['action'] = 'update';
                     if (!$dryRun) {
-                        if ($name !== '') $existing->setName(mb_substr($name, 0, 120));
-                        if ($phone !== '') $existing->setPhone($phone);
-                        if ($level !== false) $existing->setLevel($level);
-                        if ($tsi !== null) $existing->setTsi($tsi);
+                        // données personnelles : seulement pour un compte de ce seul club
+                        if ($existing->getMemberships()->count() <= 1 || $by->isSuperAdmin()) {
+                            if ($name !== '') $existing->setName(mb_substr($name, 0, 120));
+                            if ($phone !== '') $existing->setPhone($phone);
+                            if ($level !== false) $existing->setLevel($level);
+                            if ($tsi !== null) $existing->setTsi($tsi);
+                        }
                         if ($dp !== null) $existing->setDp($dp);
                         // rôle : jamais sur son propre compte, et sans retirer le dernier administrateur
                         if ($roles !== null && $existing !== $by && !($existing->isAdmin() && !in_array('ROLE_ADMIN', $roles, true) && $this->users->countActiveAdmins() <= 1)) $existing->setRoles($roles);

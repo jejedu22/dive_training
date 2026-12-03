@@ -2,12 +2,15 @@
 namespace App\Entity;
 
 use Doctrine\Common\Collections\{ArrayCollection, Collection};
+use App\Club\{ClubOwned, ClubScoped};
 use Doctrine\ORM\Mapping as ORM;
 
 /** Élève plongeur. N'a pas de compte : seuls les encadrants se connectent. */
 #[ORM\Entity]
-class Diver
+class Diver implements ClubScoped
 {
+    use ClubOwned;
+
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
     private ?int $id = null;
     #[ORM\Column(length: 80)]

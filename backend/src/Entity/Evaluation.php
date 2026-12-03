@@ -2,6 +2,7 @@
 namespace App\Entity;
 
 use Doctrine\DBAL\Types\Types;
+use App\Club\{ClubOwned, ClubScoped};
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -10,8 +11,10 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity]
 #[ORM\Index(columns: ['enrolment_id', 'skill'])]
-class Evaluation
+class Evaluation implements ClubScoped
 {
+    use ClubOwned;
+
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
     private ?int $id = null;
     #[ORM\ManyToOne(inversedBy: 'evaluations'), ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]

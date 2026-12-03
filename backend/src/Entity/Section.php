@@ -3,11 +3,14 @@ namespace App\Entity;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
+use App\Club\{ClubOwned, ClubScoped};
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity]
-class Section
+class Section implements ClubScoped
 {
+    use ClubOwned;
+
     /** Palette par défaut : couleurs assez foncées pour un texte blanc lisible. */
     public const PALETTE = ['#1f6fb5', '#c0392b', '#1e8449', '#7d3c98', '#d35400', '#0e8a96', '#8d5524', '#c2378f', '#3949ab', '#7a7d0f', '#00796b', '#5d6d7e'];
 

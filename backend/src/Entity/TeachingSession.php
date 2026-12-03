@@ -2,6 +2,7 @@
 namespace App\Entity;
 
 use Doctrine\DBAL\Types\Types;
+use App\Club\{ClubOwned, ClubScoped};
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -10,8 +11,10 @@ use Doctrine\ORM\Mapping as ORM;
  * Complète quand aucun item n'est NT, validée quand tous sont A.
  */
 #[ORM\Entity]
-class TeachingSession
+class TeachingSession implements ClubScoped
 {
+    use ClubOwned;
+
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
     private ?int $id = null;
     #[ORM\ManyToOne(inversedBy: 'sessions'), ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]

@@ -1,7 +1,7 @@
 <?php
 namespace App\Service;
 
-use App\Entity\{DiveDirector, User};
+use App\Entity\{DiveDirector, Membership, User};
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -18,7 +18,11 @@ final class DirectorService
     /** Encadrants pouvant être DP : actifs, case « DP » cochée, niveau E1 à E4 renseigné. @return User[] */
     public function eligible(): array
     {
-        return array_values(array_filter($this->em->getRepository(User::class)->findBy(['active' => true], ['name' => 'ASC']), fn (User $u) => !$u->isViewer() && $u->isDp() && $u->getLevel() !== null));
+        // membres actifs du club courant (filtre « club »)
+        $users = array_map(fn (Membership $m) => $m->getUser(), $this->em->getRepository(Membership::class)->findBy(['active' => true, 'dp' => true]));
+        $users = array_filter($users, fn (User $u) => $u->isActive() && !$u->isViewer() && $u->getLevel() !== null);
+        usort($users, fn (User $a, User $b) => strcmp($a->getName(), $b->getName()));
+        return array_values($users);
     }
 
     /** Dates d'activité de la période (créneaux non annulés) avec leur DP. */

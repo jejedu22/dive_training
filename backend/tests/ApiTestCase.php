@@ -1,19 +1,21 @@
 <?php
 namespace App\Tests;
 
-use App\Entity\User;
+use App\Club\{ClubContext, ClubService};
+use App\Entity\{Club, User};
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
-/** Base des tests d'API : base vide, comptes inst@x.fr, inst2@x.fr (encadrants) et ref@x.fr (droits Planning et Pédagogie), mot de passe « pw ». */
+/** Base des tests d'API : base vide, un club « Club test », comptes inst@x.fr, inst2@x.fr (encadrants) et ref@x.fr (droits Planning et Pédagogie), mot de passe « pw ». */
 abstract class ApiTestCase extends WebTestCase
 {
     protected KernelBrowser $client;
     protected string $inst;
     protected string $ref;
+    protected Club $club;
 
     protected function setUp(): void
     {
@@ -22,6 +24,9 @@ abstract class ApiTestCase extends WebTestCase
         $tool = new SchemaTool($em);
         $tool->dropDatabase();
         $tool->createSchema($em->getMetadataFactory()->getAllMetadata());
+        // club de test : les comptes en sont membres
+        $this->club = static::getContainer()->get(ClubService::class)->create('Club test');
+        static::getContainer()->get(ClubContext::class)->enter($this->club);
         $hasher = static::getContainer()->get(UserPasswordHasherInterface::class);
         foreach ([['inst@x.fr', []], ['inst2@x.fr', []], ['ref@x.fr', ['ROLE_PLANNING', 'ROLE_TRAINING']]] as [$email, $roles]) {
             $u = (new User())->setEmail($email)->setName($email)->setRoles($roles);
@@ -49,10 +54,11 @@ abstract class ApiTestCase extends WebTestCase
         return $this->call('POST', '/api/login_check', ['email' => $email, 'password' => 'pw'])[1]['token'];
     }
 
-    protected function call(string $method, string $uri, ?array $body = null, ?string $token = null): array
+    protected function call(string $method, string $uri, ?array $body = null, ?string $token = null, ?int $club = null): array
     {
         $server = ['CONTENT_TYPE' => 'application/json'];
         if ($token) $server['HTTP_AUTHORIZATION'] = "Bearer $token";
+        if ($club) $server['HTTP_X_CLUB_ID'] = (string) $club;
         $this->client->request($method, $uri, [], [], $server, $body !== null ? json_encode($body) : null);
         return [$this->client->getResponse()->getStatusCode(), json_decode($this->client->getResponse()->getContent() ?: 'null', true)];
     }

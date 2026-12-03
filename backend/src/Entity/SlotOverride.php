@@ -4,6 +4,7 @@ namespace App\Entity;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
+use App\Club\{ClubOwned, ClubScoped};
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -14,8 +15,10 @@ use Doctrine\ORM\Mapping as ORM;
  * (à une section, ou libérée). Les lignes non citées gardent le plan habituel.
  */
 #[ORM\Entity]
-class SlotOverride
+class SlotOverride implements ClubScoped
 {
+    use ClubOwned;
+
     public const DATE = 'date';
     /** Libellé des modifications faites case par case depuis le planning (non affiché sur le planning). */
     public const PUNCTUAL_LABEL = 'Modification ponctuelle';

@@ -182,6 +182,9 @@ final class SlotService
                 $changed[$laneId] = true;
             }
         }
+        // ordre stable des sections d'une ligne partagée (ordre de création)
+        foreach ($alloc as &$sections) usort($sections, fn ($a, $b) => ($a?->getId() ?? 0) <=> ($b?->getId() ?? 0));
+        unset($sections);
         return ['alloc' => $alloc, 'cancelled' => $cancelled, 'overrides' => array_values($matching), 'changed' => $changed];
     }
 

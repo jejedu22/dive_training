@@ -58,7 +58,8 @@ class CurriculumController extends ApiController
         $def = $this->referential->definition($c['code']);
         return [
             'code' => $c['code'], 'name' => $c['name'], 'type' => $c['type'] ?? 'diver', 'version' => $c['version'],
-            'origin' => $this->referential->isDefault($c['code']) ? ($def ? 'modified' : 'mft') : 'club',
+            // copie du MFT non modifiée (updatedBy vide) : « Valeurs du MFT »
+            'origin' => $this->referential->isDefault($c['code']) ? ($def?->getUpdatedBy() !== null ? 'modified' : 'mft') : 'club',
             'updatedAt' => $def?->getUpdatedAt()->format(\DATE_ATOM), 'updatedBy' => $def?->getUpdatedBy(),
         ];
     }

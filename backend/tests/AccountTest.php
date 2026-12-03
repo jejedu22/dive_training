@@ -20,6 +20,8 @@ class AccountTest extends WebTestCase
         $tool = new SchemaTool($em);
         $tool->dropDatabase();
         $tool->createSchema($em->getMetadataFactory()->getAllMetadata());
+        // club de test : les comptes en sont membres
+        static::getContainer()->get(\App\Club\ClubContext::class)->enter(static::getContainer()->get(\App\Club\ClubService::class)->create('Club test'));
         $hasher = static::getContainer()->get(UserPasswordHasherInterface::class);
         foreach ([['marie@club.fr', 'Marie', []], ['admin@club.fr', 'Admin', ['ROLE_ADMIN']], ['paul@club.fr', 'Paul', []]] as [$email, $name, $roles]) {
             $u = (new User())->setEmail($email)->setName($name)->setRoles($roles);

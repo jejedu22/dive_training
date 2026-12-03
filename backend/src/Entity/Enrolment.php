@@ -3,13 +3,16 @@ namespace App\Entity;
 
 use Doctrine\Common\Collections\{ArrayCollection, Collection};
 use Doctrine\DBAL\Types\Types;
+use App\Club\{ClubOwned, ClubScoped};
 use Doctrine\ORM\Mapping as ORM;
 
 /** Inscription d'un stagiaire dans un cursus du MFT (N1, N2, N3). Un seul suivi par cursus et par stagiaire. */
 #[ORM\Entity]
 #[ORM\UniqueConstraint(columns: ['diver_id', 'curriculum'])]
-class Enrolment
+class Enrolment implements ClubScoped
 {
+    use ClubOwned;
+
     public const STATUSES = ['active', 'done', 'abandoned'];
 
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]

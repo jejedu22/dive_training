@@ -1,12 +1,15 @@
 <?php
 namespace App\Entity;
 
+use App\Club\{ClubOwned, ClubScoped};
 use Doctrine\ORM\Mapping as ORM;
 
 /** Ligne d'eau d'un bassin : unité réservable. */
 #[ORM\Entity]
-class Lane
+class Lane implements ClubScoped
 {
+    use ClubOwned;
+
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
     private ?int $id = null;
     #[ORM\ManyToOne(inversedBy: 'lanes'), ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]

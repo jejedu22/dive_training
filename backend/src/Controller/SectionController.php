@@ -113,7 +113,7 @@ class SectionController extends ApiController
     private function instructor(EntityManagerInterface $em, mixed $id): User
     {
         $u = $em->find(User::class, (int) $id) ?? throw $this->createNotFoundException('Encadrant introuvable');
-        if ($u->isViewer() || !$u->isActive()) throw new BadRequestHttpException('Choisissez un encadrant actif (pas un compte de consultation)');
+        if ($u->isViewer() || !$u->isActive() || !$u->membership()?->isActive()) throw new BadRequestHttpException('Choisissez un encadrant actif du club (pas un compte de consultation)');
         return $u;
     }
 

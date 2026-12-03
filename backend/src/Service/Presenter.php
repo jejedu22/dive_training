@@ -15,7 +15,9 @@ final class Presenter
             'id' => $u->getId(), 'email' => $u->getEmail(), 'name' => $u->getName(), 'phone' => $u->getPhone(),
             'avatarColor' => $u->getAvatarColor(),
             'level' => $u->getLevel(), 'tsi' => $u->isTsi(), 'canIssue' => $u->canIssue(), 'dp' => $u->isDp(),
-            'roles' => $u->getStoredRoles(), 'planning' => $u->canPlan(), 'training' => $u->canTeach(), 'admin' => $u->isAdmin(), 'viewer' => $u->isViewer(), 'active' => $u->isActive(),
+            'roles' => $u->getStoredRoles(), 'planning' => $u->canPlan(), 'training' => $u->canTeach(), 'admin' => $u->isAdmin(), 'viewer' => $u->isViewer(), 'superAdmin' => $u->isSuperAdmin(),
+            // actif : compte actif et membre actif du club courant
+            'active' => $u->isActive() && ($u->isSuperAdmin() || (bool) $u->membership()?->isActive()),
             'createdAt' => $u->getCreatedAt()?->format(self::DATE), 'lastLoginAt' => $u->getLastLoginAt()?->format(self::DATE),
         ];
         if ($self) $data['preferences'] = $u->getPreferences();

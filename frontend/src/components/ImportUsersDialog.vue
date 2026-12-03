@@ -27,7 +27,7 @@ const FIELDS: { key: Field; label: string; aliases: string[] }[] = [
   { key: 'dp', label: 'DP (oui/non)', aliases: ['dp', 'directeur de plongee', 'directeur plongee'] },
   { key: 'sections', label: 'Sections', aliases: ['sections', 'section', 'groupes', 'groupe'] },
 ]
-type Result = { line: number; email: string | null; name: string | null; action: 'create' | 'update' | 'skip' | 'error'; messages: string[]; password: string | null }
+type Result = { line: number; email: string | null; name: string | null; action: 'create' | 'join' | 'update' | 'skip' | 'error'; messages: string[]; password: string | null }
 
 const step = ref<1 | 2 | 3>(1)
 const fileName = ref('')
@@ -109,11 +109,11 @@ async function run() {
   }
 }
 const counts = (list: Result[]) => ({
-  create: list.filter((r) => r.action === 'create').length, update: list.filter((r) => r.action === 'update').length,
+  create: list.filter((r) => r.action === 'create' || r.action === 'join').length, update: list.filter((r) => r.action === 'update').length,
   skip: list.filter((r) => r.action === 'skip').length, error: list.filter((r) => r.action === 'error').length,
 })
 const c = computed(() => counts(check.value))
-const ACTION = { create: 'Création', update: 'Mise à jour', skip: 'Ignorée', error: 'Erreur' } as const
+const ACTION = { create: 'Création', join: 'Ajout au club', update: 'Mise à jour', skip: 'Ignorée', error: 'Erreur' } as const
 const created = computed(() => done.value.filter((r) => r.action === 'create' && r.password))
 
 // --- Identifiants des comptes créés (affichés une seule fois)

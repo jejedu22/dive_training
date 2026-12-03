@@ -4,6 +4,7 @@ namespace App\Entity;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
+use App\Club\{ClubOwned, ClubScoped};
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -12,8 +13,10 @@ use Doctrine\ORM\Mapping as ORM;
  * Lignes disponibles : la liste $lanes si elle est renseignée, sinon toutes les lignes du bassin $pool, sinon toutes les lignes.
  */
 #[ORM\Entity]
-class ClubSlot
+class ClubSlot implements ClubScoped
 {
+    use ClubOwned;
+
     public const DAYS = [1 => 'lundi', 2 => 'mardi', 3 => 'mercredi', 4 => 'jeudi', 5 => 'vendredi', 6 => 'samedi', 7 => 'dimanche'];
 
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]

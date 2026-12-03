@@ -1,7 +1,8 @@
 <?php
 namespace App\Controller;
 
-use App\Entity\User;
+use App\Club\ClubContext;
+use App\Entity\{Club, User};
 use App\Security\Impersonation;
 use App\Service\{Presenter, UserManager};
 use Doctrine\ORM\EntityManagerInterface;
@@ -15,11 +16,16 @@ use Symfony\Component\Routing\Attribute\Route;
 class MeController extends ApiController
 {
     #[Route('', methods: 'GET')]
-    public function me(Impersonation $impersonation): JsonResponse
+    public function me(Impersonation $impersonation, ClubContext $clubs): JsonResponse
     {
         // session « voir en tant que » : nom de l'administrateur, pour le bandeau
         $by = $impersonation->impersonatorUser();
-        return $this->json(Presenter::user($this->getUser(), true) + ($by ? ['impersonatedBy' => $by->getName()] : []));
+        $club = ClubContext::club();
+        return $this->json(Presenter::user($this->getUser(), true) + ($by ? ['impersonatedBy' => $by->getName()] : []) + [
+            // clubs accessibles (sélecteur de club) et club courant
+            'clubs' => array_map(fn (Club $c) => ['id' => $c->getId(), 'name' => $c->getName(), 'archived' => $c->isArchived()], $clubs->clubsOf($this->getUser())),
+            'club' => $club ? ['id' => $club->getId(), 'name' => $club->getName()] : null,
+        ]);
     }
 
     /**

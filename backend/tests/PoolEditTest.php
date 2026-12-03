@@ -22,6 +22,8 @@ class PoolEditTest extends WebTestCase
         $tool = new SchemaTool($em);
         $tool->dropDatabase();
         $tool->createSchema($em->getMetadataFactory()->getAllMetadata());
+        // club de test : les comptes en sont membres
+        static::getContainer()->get(\App\Club\ClubContext::class)->enter(static::getContainer()->get(\App\Club\ClubService::class)->create('Club test'));
         $hasher = static::getContainer()->get(UserPasswordHasherInterface::class);
         foreach ([['inst@x.fr', []], ['ref@x.fr', ['ROLE_PLANNING']]] as [$email, $roles]) {
             $u = (new User())->setEmail($email)->setName($email)->setRoles($roles);

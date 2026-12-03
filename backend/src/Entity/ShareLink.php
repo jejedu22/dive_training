@@ -2,12 +2,15 @@
 namespace App\Entity;
 
 use Doctrine\DBAL\Types\Types;
+use App\Club\{ClubOwned, ClubScoped};
 use Doctrine\ORM\Mapping as ORM;
 
 /** Lien public, en lecture seule, vers le planning (sans compte). Supprimer le lien le révoque. */
 #[ORM\Entity]
-class ShareLink
+class ShareLink implements ClubScoped
 {
+    use ClubOwned;
+
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
     private ?int $id = null;
     /** Jeton aléatoire présent dans l'adresse. */

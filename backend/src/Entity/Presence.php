@@ -2,13 +2,16 @@
 namespace App\Entity;
 
 use Doctrine\DBAL\Types\Types;
+use App\Club\{ClubOwned, ClubScoped};
 use Doctrine\ORM\Mapping as ORM;
 
 /** « Qui fait bouteille » : un élève d'une section, pour un créneau à une date donnée. */
 #[ORM\Entity]
 #[ORM\UniqueConstraint(columns: ['slot_id', 'date', 'section_id', 'diver_id'])]
-class Presence
+class Presence implements ClubScoped
 {
+    use ClubOwned;
+
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
     private ?int $id = null;
     #[ORM\ManyToOne, ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]

@@ -1,15 +1,16 @@
 <?php
 namespace App\Security;
 
+use App\Club\ClubContext;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Security\Core\Exception\{UnsupportedUserException, UserNotFoundException};
 use Symfony\Component\Security\Core\User\{PasswordAuthenticatedUserInterface, PasswordUpgraderInterface, UserInterface, UserProviderInterface};
 
-/** Charge un encadrant par e-mail sans tenir compte de la casse ni des espaces (claviers de téléphone…). */
+/** Charge un compte par e-mail sans tenir compte de la casse ni des espaces (claviers de téléphone…), puis son club courant. */
 final class UserProvider implements UserProviderInterface, PasswordUpgraderInterface
 {
-    public function __construct(private EntityManagerInterface $em) {}
+    public function __construct(private EntityManagerInterface $em, private ClubContext $clubs) {}
 
     public function loadUserByIdentifier(string $identifier): UserInterface
     {
@@ -19,6 +20,8 @@ final class UserProvider implements UserProviderInterface, PasswordUpgraderInter
             $e->setUserIdentifier($identifier);
             throw $e;
         }
+        // club courant (en-tête X-Club-Id ou club par défaut) : les droits du compte en dépendent
+        $this->clubs->enterFor($user);
         return $user;
     }
 

@@ -37,8 +37,8 @@ class AdminCommandsTest extends KernelTestCase
 
     public function testEnsureAdminDiagnosesAPasswordThatNoLongerMatches(): void
     {
-        $this->assertStringContainsString('Administrateur créé', $this->cmd('app:user:ensure-admin'));
-        $this->assertStringContainsString('Administrateur admin@club.fr : OK', $this->cmd('app:user:ensure-admin'));
+        $this->assertStringContainsString('Super administrateur créé', $this->cmd('app:user:ensure-admin'));
+        $this->assertStringContainsString('Super administrateur admin@club.fr : OK', $this->cmd('app:user:ensure-admin'));
         putenv('ADMIN_PASSWORD=autre-mot-de-passe');   // .env modifié après coup
         $out = $this->cmd('app:user:ensure-admin');
         $this->assertStringContainsString('ADMIN_PASSWORD ne correspond pas', $out);
@@ -54,7 +54,7 @@ class AdminCommandsTest extends KernelTestCase
         $em->getRepository(\App\Entity\User::class)->findOneBy(['email' => 'admin@club.fr'])->setActive(false);
         $em->flush();
         // aucun admin actif : au démarrage, le compte ADMIN_EMAIL est réactivé et promu, mot de passe inchangé
-        $this->assertStringContainsString('est maintenant administrateur', $this->cmd('app:user:ensure-admin'));
+        $this->assertStringContainsString('est maintenant super administrateur', $this->cmd('app:user:ensure-admin'));
         $this->assertTrue($this->login('admin@club.fr', 'ancienmdp'));
 
         $out = $this->cmd('app:admin:reset');   // valeurs de ADMIN_EMAIL / ADMIN_PASSWORD
@@ -72,15 +72,15 @@ class AdminCommandsTest extends KernelTestCase
     {
         // Cas réel : un compte « planning » créé en ligne de commande avant la création automatique de l'admin
         $this->cmd('app:user:create', ['email' => 'ref@club.fr', 'name' => 'Ref', 'password' => 'motdepasse', 'roles' => ['ROLE_PLANNING']]);
-        $this->assertStringContainsString('Administrateur créé : admin@club.fr', $this->cmd('app:user:ensure-admin'));
+        $this->assertStringContainsString('Super administrateur créé : admin@club.fr', $this->cmd('app:user:ensure-admin'));
         $this->assertTrue($this->login('admin@club.fr', 'secret123'));
-        $this->assertStringContainsString('Administrateur admin@club.fr : OK', $this->cmd('app:user:ensure-admin'), 'idempotent');
+        $this->assertStringContainsString('Super administrateur admin@club.fr : OK', $this->cmd('app:user:ensure-admin'), 'idempotent');
     }
 
     public function testExistingAccountIsPromotedWithoutChangingItsPassword(): void
     {
         $this->cmd('app:user:create', ['email' => 'admin@club.fr', 'name' => 'Moi', 'password' => 'monmotdepasse', 'roles' => ['ROLE_PLANNING']]);
-        $this->assertStringContainsString('est maintenant administrateur', $this->cmd('app:user:ensure-admin'));
+        $this->assertStringContainsString('est maintenant super administrateur', $this->cmd('app:user:ensure-admin'));
         $this->assertTrue($this->login('admin@club.fr', 'monmotdepasse'));
     }
 }

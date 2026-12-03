@@ -14,7 +14,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  * Crée le compte s'il n'existe pas ; sinon le réactive, lui donne ROLE_ADMIN et remplace son mot de passe.
  * Sans arguments, utilise ADMIN_EMAIL / ADMIN_PASSWORD de l'environnement (.env).
  */
-#[AsCommand(name: 'app:admin:reset', description: 'Crée ou répare le compte administrateur (e-mail et mot de passe en arguments, ou ADMIN_EMAIL / ADMIN_PASSWORD)')]
+#[AsCommand(name: 'app:admin:reset', description: 'Crée ou répare le compte super administrateur, accès à tous les clubs (e-mail et mot de passe en arguments, ou ADMIN_EMAIL / ADMIN_PASSWORD)')]
 class AdminResetCommand extends Command
 {
     public function __construct(private UserManager $users, private EntityManagerInterface $em) { parent::__construct(); }
@@ -35,13 +35,15 @@ class AdminResetCommand extends Command
         try {
             $user = $this->em->getRepository(User::class)->findOneBy(['email' => $email]);
             if (!$user) {
-                $user = $this->users->create($email, getenv('ADMIN_NAME') ?: 'Administrateur', $password, ['ROLE_ADMIN']);
-                $out->writeln("Compte administrateur créé : $email");
+                $user = $this->users->create($email, getenv('ADMIN_NAME') ?: 'Administrateur', $password);
+                $user->setSuperAdmin(true);
+                $this->em->flush();
+                $out->writeln("Compte super administrateur créé : $email");
             } else {
                 $this->users->setPassword($user, $password);
-                $user->setRoles(array_diff(array_unique([...$user->getStoredRoles(), 'ROLE_ADMIN']), ['ROLE_VIEWER']))->setActive(true);
+                $user->setSuperAdmin(true)->setActive(true);
                 $this->em->flush();
-                $out->writeln("Compte $email réparé : actif, administrateur, mot de passe remplacé.");
+                $out->writeln("Compte $email réparé : actif, super administrateur (tous les clubs), mot de passe remplacé.");
             }
         } catch (\Throwable $e) {
             $out->writeln('<error>' . $e->getMessage() . '</error>');

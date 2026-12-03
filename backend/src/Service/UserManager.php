@@ -1,7 +1,8 @@
 <?php
 namespace App\Service;
 
-use App\Entity\User;
+use App\Club\ClubContext;
+use App\Entity\{Membership, User};
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpKernel\Exception\{BadRequestHttpException, ConflictHttpException};
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -21,7 +22,10 @@ final class UserManager
         if ($this->em->getRepository(User::class)->findOneBy(['email' => $email])) {
             throw new ConflictHttpException('Un compte existe déjà avec cet e-mail');
         }
-        $user = (new User())->setEmail($email)->setName(trim($name))->setRoles($roles);
+        $user = (new User())->setEmail($email)->setName(trim($name));
+        // membre du club courant (sans club, en ligne de commande : compte sans club, à rattacher ensuite)
+        if (ClubContext::club()) $user->setRoles($roles);
+        elseif ($roles) throw new BadRequestHttpException('Aucun club courant pour attribuer des droits');
         $this->setPassword($user, $password);
         $this->em->persist($user);
         $this->em->flush();
@@ -93,6 +97,8 @@ final class UserManager
 
     public function countActiveAdmins(): int
     {
-        return count(array_filter($this->em->getRepository(User::class)->findBy(['active' => true]), fn (User $u) => $u->isAdmin()));
+        // administrateurs actifs du club courant (filtre « club »)
+        return count(array_filter($this->em->getRepository(Membership::class)->findBy(['active' => true]),
+            fn (Membership $m) => $m->has('ROLE_ADMIN') && $m->getUser()->isActive()));
     }
 }
