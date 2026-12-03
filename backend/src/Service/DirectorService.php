@@ -33,6 +33,7 @@ final class DirectorService
         }
         $out = [];
         foreach ($this->slots->occurrences($from, $to) as $o) {
+            if (!$o['slot']->needsDirector()) continue; // créneau sans DP : hors planning des DP et hors répartition
             $ymd = $o['start']->setTimezone($tz)->format('Y-m-d');
             $out[] = ['slot' => $o['slot'], 'date' => $ymd, 'start' => $o['start'], 'end' => $o['end'], 'director' => $existing[$o['slot']->getId() . '|' . $ymd] ?? null];
         }

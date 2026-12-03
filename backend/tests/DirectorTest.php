@@ -110,4 +110,34 @@ class DirectorTest extends ApiTestCase
         $this->assertSame('ref@x.fr', $l['dates'][1]['director']['name']);
         $this->assertSame(400, $this->call('POST', '/api/directors/auto', ['from' => '2027-02-01', 'to' => '2028-06-01'], $this->ref)[0], '400 jours au plus');
     }
+
+    public function testSlotWithoutDirector(): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->getRepository(User::class)->findOneBy(['email' => 'inst2@x.fr'])->setLevel('E2')->setDp(true);
+        $em->flush();
+        // créneau d'apnée le lundi soir : pas de DP
+        $apnea = $this->call('POST', '/api/slots', ['label' => 'Apnée', 'weekdays' => [1], 'startTime' => '18:00', 'endTime' => '19:00', 'needsDirector' => false], $this->ref)[1];
+        $this->assertFalse($apnea['needsDirector']);
+        $slots = array_column($this->call('GET', '/api/slots', null, $this->ref)[1], 'needsDirector', 'id');
+        $this->assertTrue($slots[$this->slot], 'par défaut : DP requis');
+
+        $day = $this->planningOf('2027-02-08');
+        $this->assertSame('Apnée', $day[0]['label']);
+        $this->assertArrayNotHasKey('director', $day[0], 'pas de DP à pourvoir');
+        $this->assertArrayHasKey('director', $day[1]);
+        $instId = $em->getRepository(User::class)->findOneBy(['email' => 'inst@x.fr'])->getId();
+        $this->assertSame(400, $this->call('PUT', "/api/slots/{$apnea['id']}/dates/2027-02-08/director", ['userId' => $instId], $this->ref)[0]);
+
+        // planning des DP et répartition : seulement l'entraînement (lundis et mercredis de février = 8 dates)
+        [, $l] = $this->call('GET', '/api/directors?from=2027-02-01&to=2027-02-28', null, $this->inst);
+        $this->assertCount(8, $l['dates']);
+        [, $r] = $this->call('POST', '/api/directors/auto', ['from' => '2027-02-01', 'to' => '2027-02-28', 'dryRun' => true], $this->ref);
+        $this->assertCount(8, $r['assignments']);
+        $this->assertSame([4, 4], array_column($r['counts'], 'count'));
+
+        // l'entraînement passe sans DP : plus rien à répartir
+        $this->call('PUT', "/api/slots/{$this->slot}", ['needsDirector' => false], $this->ref);
+        $this->assertCount(0, $this->call('GET', '/api/directors?from=2027-02-01&to=2027-02-28', null, $this->inst)[1]['dates']);
+    }
 }

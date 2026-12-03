@@ -57,7 +57,7 @@ final class Presenter
             'startTime' => $s->getStartTime(), 'endTime' => $s->getEndTime(),
             'poolId' => $s->getPool()?->getId(), 'pool' => $s->getPool()?->getName(),
             'validFrom' => $s->getValidFrom()?->format('Y-m-d'), 'validUntil' => $s->getValidUntil()?->format('Y-m-d'),
-            'description' => $s->describe(),
+            'description' => $s->describe(), 'needsDirector' => $s->needsDirector(),
             // Lignes cochées explicitement (vide = tout le bassin / toutes les lignes) et lignes effectivement ouvertes
             'laneIds' => array_map(fn (Lane $l) => $l->getId(), $s->getLanes()->getValues()),
             'availableLaneIds' => array_map(fn (Lane $l) => $l->getId(), $lanes),

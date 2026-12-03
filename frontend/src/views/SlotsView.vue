@@ -15,7 +15,7 @@ const slots = ref<ClubSlot[]>([])
 const pools = ref<Pool[]>([])
 const sections = ref<Section[]>([])
 
-const empty = () => ({ id: 0, label: '', weekdays: [] as number[], startTime: '20:00', endTime: '22:00', laneIds: [] as number[], validFrom: '', validUntil: '' })
+const empty = () => ({ id: 0, label: '', weekdays: [] as number[], startTime: '20:00', endTime: '22:00', laneIds: [] as number[], validFrom: '', validUntil: '', needsDirector: true })
 const form = ref(empty())
 const showForm = ref(false)
 const formError = ref('')
@@ -47,7 +47,7 @@ function edit(s: ClubSlot) {
   form.value = {
     id: s.id, label: s.label ?? '', weekdays: [...s.weekdays], startTime: s.startTime, endTime: s.endTime,
     laneIds: [...s.availableLaneIds],
-    validFrom: s.validFrom ?? '', validUntil: s.validUntil ?? '',
+    validFrom: s.validFrom ?? '', validUntil: s.validUntil ?? '', needsDirector: s.needsDirector,
   }
   formError.value = ''
   showForm.value = true
@@ -73,7 +73,7 @@ async function save() {
   }
   const body = {
     label: f.label, weekdays: f.weekdays, startTime: f.startTime, endTime: f.endTime, poolId: null,
-    laneIds: f.laneIds, validFrom: f.validFrom || null, validUntil: f.validUntil || null,
+    laneIds: f.laneIds, validFrom: f.validFrom || null, validUntil: f.validUntil || null, needsDirector: f.needsDirector,
   }
   try {
     if (f.id) await put(`/slots/${f.id}`, body)
@@ -199,6 +199,11 @@ const validity = (s: ClubSlot) =>
       </div>
       <p class="muted small" style="margin:.4rem 0 0">Décochez une ligne pour la fermer sur ce créneau. Une ligne ajoutée plus tard à un bassin entièrement ouvert sera ouverte automatiquement.</p>
     </div>
+    <label class="check dp-need">
+      <input v-model="form.needsDirector" type="checkbox" />
+      <span><strong>Besoin d'un directeur de plongée (DP)</strong><br />
+        <small class="muted">Décochez pour un créneau sans plongée en scaphandre (nage, apnée…) : il n'apparaît pas dans le planning des DP et n'entre pas dans la répartition.</small></span>
+    </label>
     <div class="fields block">
       <label class="field">Valable à partir du<input v-model="form.validFrom" type="date" /></label>
       <label class="field">Jusqu'au<input v-model="form.validUntil" type="date" /></label>
@@ -224,6 +229,7 @@ const validity = (s: ClubSlot) =>
           <p class="row" style="gap:.35rem;margin-top:.35rem">
             <span v-for="d in s.weekdays" :key="d" class="chip chip-primary">{{ WEEKDAYS[d - 1] }}</span>
             <strong>{{ s.startTime }}–{{ s.endTime }}</strong> · <span>{{ validity(s) }}</span>
+            <span class="chip" :class="s.needsDirector ? 'chip-dp' : ''" :title="s.needsDirector ? 'Un directeur de plongée est requis' : 'Pas de directeur de plongée'">{{ s.needsDirector ? 'DP requis' : 'Sans DP' }}</span>
           </p>
           <p class="muted small" style="margin:.3rem 0 0">Bassins : {{ poolsSummary(s) || 'aucun' }}</p>
         </div>
@@ -303,4 +309,7 @@ const validity = (s: ClubSlot) =>
 .exception.cancelled { background: var(--ko-50); border-color: #f2c4c4 }
 .exception strong { margin-right: .4rem }
 .small { font-size: .85rem }
+.dp-need { display: flex; align-items: flex-start; gap: .55rem; margin-top: .9rem; padding: .6rem .75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg) }
+.dp-need input { margin-top: .2rem }
+.chip-dp { background: #102a43; color: #fff }
 </style>

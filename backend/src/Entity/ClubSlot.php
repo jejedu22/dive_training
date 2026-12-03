@@ -33,6 +33,9 @@ class ClubSlot
     private ?\DateTimeImmutable $validFrom = null;
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $validUntil = null;
+    /** Le créneau a-t-il besoin d'un directeur de plongée ? (non : nage, apnée…) — hors répartition des DP sinon. */
+    #[ORM\Column(options: ['default' => true])]
+    private bool $needsDirector = true;
     /** @var Collection<int, Lane> */
     #[ORM\ManyToMany(targetEntity: Lane::class)]
     #[ORM\JoinTable(name: 'club_slot_lane')]
@@ -79,6 +82,8 @@ class ClubSlot
     public function setValidFrom(?\DateTimeImmutable $d): static { $this->validFrom = $d; return $this; }
     public function getValidUntil(): ?\DateTimeImmutable { return $this->validUntil; }
     public function setValidUntil(?\DateTimeImmutable $d): static { $this->validUntil = $d; return $this; }
+    public function needsDirector(): bool { return $this->needsDirector; }
+    public function setNeedsDirector(bool $b): static { $this->needsDirector = $b; return $this; }
 
     /** @return Collection<int, Lane> */
     public function getLanes(): Collection { return $this->lanes; }

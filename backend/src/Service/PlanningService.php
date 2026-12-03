@@ -63,7 +63,7 @@ final class PlanningService
             ];
             $dp = $directors[$o['slot']->getId() . '|' . $ymd] ?? null;
             // lien de partage (sans compte) : le nom seulement
-            $occ['director'] = $dp ? ($me ? DirectorController::present($dp) : ['name' => $dp->getUser()->getName()]) : null;
+            if ($o['slot']->needsDirector()) $occ['director'] = $dp ? ($me ? DirectorController::present($dp) : ['name' => $dp->getUser()->getName()]) : null;
             if ($tanks) $occ['tanks'] = (object) ($counts[$o['slot']->getId()][$ymd] ?? []);
             $out[] = $occ;
         }

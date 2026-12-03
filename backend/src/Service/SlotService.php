@@ -77,6 +77,7 @@ final class SlotService
 
         $slot->setWeekdays($days)->setStartTime($start)->setEndTime($end);
         if (array_key_exists('label', $d)) $slot->setLabel($d['label']);
+        if (array_key_exists('needsDirector', $d)) $slot->setNeedsDirector((bool) $d['needsDirector']);
         if (array_key_exists('poolId', $d)) {
             $slot->setPool($d['poolId'] ? ($this->em->find(Pool::class, $d['poolId']) ?? throw new BadRequestHttpException('Bassin introuvable')) : null);
         }

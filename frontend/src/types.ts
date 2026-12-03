@@ -25,6 +25,8 @@ export interface Instructor { id: number; name: string }
 export interface ClubSlot {
   id: number; label: string | null; weekdays: number[]; startTime: string; endTime: string
   poolId: number | null; pool: string | null; validFrom: string | null; validUntil: string | null; description: string
+  /** Besoin d'un directeur de plongée (sinon hors planning et répartition des DP). */
+  needsDirector: boolean
   laneIds: number[]; availableLaneIds: number[]; allocations: Allocation[]; overrides: Override[]
 }
 export interface Allocation { laneId: number; sectionId: number; section: string; color: string }

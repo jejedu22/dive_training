@@ -74,7 +74,7 @@ final class PlanningPdf
             $named = array_filter($o['exceptions'], fn ($x) => empty($x['punctual']));
             $exc = $named ? '<div class="exc">* ' . $e(implode(', ', array_map(fn ($x) => $x['label'] ?? 'modifié', $named))) . '</div>' : '';
             // directeur de plongée, sous l'horaire
-            $dp = empty($o['cancelled']) ? (!empty($o['director']) ? '<div class="dp">DP : ' . $e($o['director']['name']) . '</div>' : '<div class="dp none">DP à pourvoir</div>') : '';
+            $dp = empty($o['cancelled']) && array_key_exists('director', $o) ? (!empty($o['director']) ? '<div class="dp">DP : ' . $e($o['director']['name']) . '</div>' : '<div class="dp none">DP à pourvoir</div>') : '';
             $rows .= sprintf('<tr><td class="when"><b>%s</b><br><span class="t">%s–%s</span>%s%s</td>', $e(ucfirst($fmt->format($start))), $time($o['start']), $time($o['end']), $dp, $exc);
             if ($o['cancelled']) {
                 $rows .= sprintf('<td class="cancel" colspan="%d">Créneau annulé</td></tr>', $laneCount);

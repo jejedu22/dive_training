@@ -61,7 +61,8 @@ const isMine = (o: PlanningOccurrence) => o.lanes.some((l) => l.sections.some((x
 const isPast = (o: PlanningOccurrence) => new Date(o.end) < new Date()
 // ---------- directeur de plongée
 /** Dates à venir de la période sans DP (créneaux non annulés). */
-const noDirector = computed(() => (data.value?.occurrences ?? []).filter((o) => !o.cancelled && !isPast(o) && !o.director))
+// director === undefined : créneau sans DP (nage, apnée…), non compté
+const noDirector = computed(() => (data.value?.occurrences ?? []).filter((o) => !o.cancelled && !isPast(o) && o.director === null))
 const onlyNoDp = ref(false)
 watch(noDirector, (l) => { if (!l.length) onlyNoDp.value = false })
 const dp = ref<{ open: boolean; o: PlanningOccurrence | null }>({ open: false, o: null })
@@ -158,7 +159,7 @@ const editTitle = computed(() => {
     <div class="card-head"><h2><AppIcon name="star" :size="17" /> Mes lignes</h2></div>
     <div v-for="x in myNext" :key="x.o.date + x.o.slotId" class="mine-row">
       <span class="when">{{ dayShort(x.o.start) }} · {{ time(x.o.start) }}–{{ time(x.o.end) }}
-        <span class="dp-chip" :class="{ none: !x.o.director }">{{ x.o.director ? `DP : ${x.o.director.userId === auth.user?.id ? 'vous' : x.o.director.name}` : 'DP à pourvoir' }}</span></span>
+        <span v-if="x.o.director !== undefined" class="dp-chip" :class="{ none: !x.o.director }">{{ x.o.director ? `DP : ${x.o.director.userId === auth.user?.id ? 'vous' : x.o.director.name}` : 'DP à pourvoir' }}</span></span>
       <span class="row" style="gap:.3rem">
         <span v-for="l in x.lanes" :key="l.laneId" class="chip" :style="chipStyle(l.sections.find((y) => y.mine)!.color)">{{ l.pool }} · {{ l.lane }}<template v-if="l.sections.length > 1"> (partagée)</template></span>
       </span>

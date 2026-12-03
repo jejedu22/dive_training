@@ -79,6 +79,7 @@ class DirectorController extends ApiController
     public function assign(ClubSlot $slot, string $date, Request $req): JsonResponse
     {
         $day = $this->day($date);
+        if (!$slot->needsDirector()) throw new BadRequestHttpException('Ce créneau n\'a pas besoin de directeur de plongée (voir Créneaux)');
         if (!$this->occurs($slot, $day, $day)) throw new BadRequestHttpException('Le créneau n\'a pas lieu ce jour-là');
         $d = $this->body($req);
         $repo = $this->em->getRepository(DiveDirector::class);
