@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { get, post, put, setToken, getToken, getAdminToken, setAdminToken } from '../api'
+import { get, post, put, setToken, getToken, getAdminToken, setAdminToken, setClub } from '../api'
 import type { Preferences, User } from '../types'
 
 export const useAuth = defineStore('auth', {
@@ -12,6 +12,7 @@ export const useAuth = defineStore('auth', {
     isAdmin: (s) => !!s.user?.admin,
     /** Compte de consultation : lecture seule. */
     isViewer: (s) => !!s.user?.viewer,
+    isSuperAdmin: (s) => !!s.user?.superAdmin,
     /** Préférences de l'utilisateur (valeurs par défaut si non connecté). */
     prefs: (s): Preferences => s.user?.preferences ?? { homePage: 'planning', planningView: 'month', onlyMine: false },
   },
@@ -22,7 +23,15 @@ export const useAuth = defineStore('auth', {
       await this.fetchMe()
     },
     async fetchMe() {
-      if (getToken() && !this.user) this.user = await get<User>('/me')
+      if (getToken() && !this.user) {
+        this.user = await get<User>('/me')
+        setClub(this.user.club?.id ?? null) // club retenu par le serveur (accès vérifié)
+      }
+    },
+    /** Change de club : toute l'application est rechargée sur le nouveau club. */
+    switchClub(id: number) {
+      setClub(id)
+      window.location.assign('/')
     },
     setUser(u: User) {
       this.user = u
@@ -61,6 +70,7 @@ export const useAuth = defineStore('auth', {
 
 /** Libellé des droits d'un compte : « Administrateur », « Planning · Pédagogie », « Encadrant », « Consultation ». */
 export function rolesLabel(u: { admin: boolean; planning: boolean; training: boolean; viewer: boolean }): string {
+  if ((u as { superAdmin?: boolean }).superAdmin) return 'Super administrateur'
   if (u.viewer) return 'Consultation'
   if (u.admin) return 'Administrateur'
   return [u.planning && 'Planning', u.training && 'Pédagogie'].filter(Boolean).join(' · ') || 'Encadrant'

@@ -141,4 +141,40 @@ class ClubIsolationTest extends ApiTestCase
         $c->get(EntityManagerInterface::class)->flush();
         return $this->login('ref@x.fr');
     }
+
+    public function testSuperAdminManagesClubs(): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $super = (new User())->setEmail('super@x.fr')->setName('Super')->setSuperAdmin(true);
+        $super->setPassword(static::getContainer()->get(UserPasswordHasherInterface::class)->hashPassword($super, 'pw'));
+        $em->persist($super);
+        $em->flush();
+        $st = $this->login('super@x.fr');
+
+        $this->assertSame(403, $this->call('GET', '/api/clubs', null, $this->bob)[0], 'administrateur de club : non');
+        [, $list] = $this->call('GET', '/api/clubs', null, $st);
+        $this->assertSame(['Club B', 'Club test'], array_column($list, 'name'));
+        $this->assertSame(['Bob'], array_values(array_filter($list, fn ($c) => $c['name'] === 'Club B'))[0]['admins']);
+
+        // nouveau club avec un nouvel administrateur : cursus copiés, l'administrateur s'y connecte
+        $this->assertSame(400, $this->call('POST', '/api/clubs', ['name' => 'Club C', 'admin' => ['email' => 'chef@c.fr']], $st)[0], 'mot de passe requis');
+        [$code, $c] = $this->call('POST', '/api/clubs', ['name' => 'Club C', 'admin' => ['email' => 'chef@c.fr', 'name' => 'Chef C', 'password' => 'motdepasse']], $st);
+        $this->assertSame([201, 'Club C', ['Chef C']], [$code, $c['name'], $c['admins']]);
+        $this->assertSame(409, $this->call('POST', '/api/clubs', ['name' => 'Club C', 'admin' => ['email' => 'x@c.fr', 'name' => 'X', 'password' => 'motdepasse']], $st)[0], 'nom déjà pris');
+        $chef = $this->login('chef@c.fr', 'motdepasse');
+        [, $me] = $this->call('GET', '/api/me', null, $chef);
+        $this->assertSame(['Club C', true], [$me['club']['name'], $me['admin']]);
+        $this->assertCount(4, $this->call('GET', '/api/mft', null, $chef)[1]['curricula']);
+        // administrateur existant (Bob) rattaché à un autre nouveau club : il a alors deux clubs
+        [, $d] = $this->call('POST', '/api/clubs', ['name' => 'Club D', 'admin' => ['email' => 'bob@b.fr']], $st);
+        $this->assertTrue($d['adminJoined']);
+        $this->assertCount(2, $this->call('GET', '/api/me', null, $this->bob)[1]['clubs']);
+
+        // renommer, archiver : un club archivé n'est plus accessible à ses membres
+        $this->assertSame('Club C bis', $this->call('PUT', "/api/clubs/{$c['id']}", ['name' => 'Club C bis'], $st)[1]['name']);
+        $this->call('PUT', "/api/clubs/{$c['id']}", ['archived' => true], $st);
+        $this->assertSame(401, $this->call('POST', '/api/login_check', ['email' => 'chef@c.fr', 'password' => 'motdepasse'])[0], 'plus aucun club actif');
+        [, $me] = $this->call('GET', '/api/me', null, $st, $c['id']);
+        $this->assertSame('Club C bis', $me['club']['name'], 'le super administrateur y accède encore');
+    }
 }

@@ -49,9 +49,9 @@ abstract class ApiTestCase extends WebTestCase
         return $this->call('POST', '/api/sections', ['name' => $name, 'managerId' => $this->userId($email)] + $extra, $this->ref)[1];
     }
 
-    protected function login(string $email): string
+    protected function login(string $email, string $password = 'pw'): string
     {
-        return $this->call('POST', '/api/login_check', ['email' => $email, 'password' => 'pw'])[1]['token'];
+        return $this->call('POST', '/api/login_check', ['email' => $email, 'password' => $password])[1]['token'];
     }
 
     protected function call(string $method, string $uri, ?array $body = null, ?string $token = null, ?int $club = null): array

@@ -8,6 +8,16 @@ export class ApiError extends Error {
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
 export const setToken = (t: string | null) => (t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY))
 
+/** Club courant choisi sur cet appareil (envoyé dans l'en-tête X-Club-Id ; le serveur vérifie l'accès). */
+const CLUB_KEY = 'dive_club'
+export const getClub = () => { try { return localStorage.getItem(CLUB_KEY) } catch { return null } }
+export const setClub = (id: number | null) => { try { id ? localStorage.setItem(CLUB_KEY, String(id)) : localStorage.removeItem(CLUB_KEY) } catch { /* navigation privée */ } }
+/** En-têtes d'authentification : jeton et club courant. */
+export const authHeaders = (): Record<string, string> => ({
+  ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
+  ...(getClub() ? { 'X-Club-Id': getClub()! } : {}),
+})
+
 /** « Voir en tant que » : le jeton de l'administrateur est mis de côté pendant la session au nom d'un autre compte. */
 const ADMIN_TOKEN_KEY = 'dive_admin_token'
 export const getAdminToken = () => localStorage.getItem(ADMIN_TOKEN_KEY)
@@ -16,7 +26,7 @@ export const setAdminToken = (t: string | null) => (t ? localStorage.setItem(ADM
 export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`/api${path}`, {
     method,
-    headers: { 'Content-Type': 'application/json', ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) },
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (res.status === 401 && path !== '/login_check' && path !== '/me/password') {
@@ -45,7 +55,7 @@ export const del = <T>(p: string) => api<T>('DELETE', p)
 
 /** Télécharge un fichier de l'API (ex. PDF) avec le jeton de connexion. */
 export async function download(path: string, filename: string) {
-  const res = await fetch(`/api${path}`, { headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {} })
+  const res = await fetch(`/api${path}`, { headers: authHeaders() })
   if (!res.ok) {
     const data = await res.json().catch(() => ({}))
     throw new ApiError(res.status, data.message ?? `Erreur ${res.status}`)

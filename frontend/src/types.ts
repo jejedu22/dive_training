@@ -10,6 +10,8 @@ export interface User {
   createdAt: string | null; lastLoginAt: string | null
   preferences?: Preferences                                    // seulement pour l'utilisateur connecté
   impersonatedBy?: string                                      // session « voir en tant que » : nom de l'administrateur
+  superAdmin: boolean                                          // super administrateur : tous les clubs
+  clubs?: ClubRef[]; club?: ClubRef | null                     // profil : clubs accessibles et club courant
   sections?: { id: number; name: string; color: string }[]     // seulement dans la gestion des comptes
 }
 export interface Health { api: string; database: string; hasUsers: boolean | null; jwtKeys: string }
@@ -136,3 +138,6 @@ export interface Director { userId?: number; name: string; level?: string | null
 export interface DirectorDate { slotId: number; label: string; date: string; start: string; end: string; director: Director | null }
 export interface DirectorCount { userId: number; name: string; level: string | null; count: number; eligible?: boolean }
 export interface DirectorPlanning { from: string; to: string; dates: DirectorDate[]; counts: DirectorCount[] }
+export interface ClubRef { id: number; name: string; archived?: boolean }
+/** Écran Clubs (super administrateur). */
+export interface ClubInfo { id: number; name: string; archived: boolean; createdAt: string; members: number; admins: string[]; sections: number; divers: number }

@@ -26,6 +26,7 @@ const router = createRouter({
     { path: '/pools', component: () => import('./views/PoolsView.vue'), meta: { planner: true, title: 'Bassins' } },
     { path: '/cursus', component: () => import('./views/CurriculaView.vue'), meta: { pedagogue: true, title: 'Cursus' } },
     { path: '/cursus/:code', component: () => import('./views/CurriculumEditView.vue'), props: true, meta: { pedagogue: true, title: 'Modifier un cursus' } },
+    { path: '/clubs', component: () => import('./views/ClubsView.vue'), meta: { superAdmin: true, title: 'Clubs' } },
     { path: '/users', component: () => import('./views/UsersView.vue'), meta: { admin: true, title: 'Comptes' } },
     { path: '/account', component: () => import('./views/AccountView.vue'), meta: { title: 'Mon compte' } },
     { path: '/:pathMatch(.*)*', redirect: '/planning' },
@@ -46,6 +47,9 @@ router.beforeEach(async (to) => {
     return '/login'
   }
   if (to.path === '/') return `/${auth.prefs.homePage}` // page d'accueil choisie dans « Mon compte »
+  // super administrateur sans club (aucun club créé) : écran Clubs
+  if (auth.isSuperAdmin && !auth.user?.club && to.path !== '/clubs' && to.path !== '/account') return '/clubs'
+  if (to.meta.superAdmin && !auth.isSuperAdmin) return '/planning'
   if (to.meta.admin && !auth.isAdmin) return '/planning'
   if (to.meta.planner && !auth.isPlanner) return '/planning'
   if (to.meta.pedagogue && !auth.isPedagogue) return '/planning'

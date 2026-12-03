@@ -3,6 +3,12 @@ Planning d'occupation des lignes d'eau du club de plongée : créneaux, plan hab
 
 Stack : Symfony 7 (API JWT) · Vue 3 + Vite + Pinia · PostgreSQL · Docker · Traefik. Proposition détaillée : [docs/PROPOSITION.md](docs/PROPOSITION.md).
 
+## Clubs
+Plusieurs clubs indépendants partagent l'application (une seule adresse) : chacun a ses comptes, sections, bassins, créneaux, DP, stagiaires et **cursus** (copie des cursus de référence du MFT à la création du club, puis adaptés par le club).
+- Un compte peut appartenir à **plusieurs clubs**, avec des droits différents dans chacun ; il change de club avec le sélecteur de l'en-tête (ou le menu « Plus » sur mobile).
+- Le **super administrateur** (compte `ADMIN_EMAIL`) accède à tous les clubs avec tous les droits et gère les clubs (menu « Clubs ») : création avec son premier administrateur, renommage, archivage.
+- Le niveau E1–E4, le TSI, le nom, l'e-mail et le mot de passe sont personnels ; un administrateur de club ne les modifie que pour un compte qui n'appartient qu'à son club.
+
 ## Comptes et droits
 Les encadrants ont un compte, ainsi que, si besoin, des comptes de **consultation** (bureau). Les élèves sont de simples fiches.
 
