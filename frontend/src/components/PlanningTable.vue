@@ -88,7 +88,7 @@ const title = (c: { lane: string }, l: PlanningLane | null) =>
             <span class="d">{{ dayShort(o.start) }}</span>
             <span class="t">{{ time(o.start) }}–{{ time(o.end) }}</span>
             <!-- Directeur de plongée, sous l'horaire -->
-            <template v-if="!o.cancelled && o.director !== undefined">
+            <template v-if="!o.cancelled && o.director !== undefined && (o.director || !isPast(o))">
               <component :is="directorEditable ? 'button' : 'span'" class="dp" :class="{ none: !o.director, clickable: directorEditable }"
                 :title="o.director ? `Directeur de plongée : ${o.director.name}${o.director.note ? ` — ${o.director.note}` : ''}` : 'Aucun directeur de plongée'"
                 @click.stop="directorEditable && emit('director', o)">

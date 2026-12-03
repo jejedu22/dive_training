@@ -41,6 +41,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     /** Titulaire de l'attestation de tuteur de stage initiateur (TSI). */
     #[ORM\Column(options: ['default' => false])]
     private bool $tsi = false;
+    /** Peut être directeur de plongée (DP) sur les créneaux du club (et inclus dans la répartition automatique). */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $dp = false;
     /** Président du club (ou délégué) : peut délivrer le Niveau 1. */
     #[ORM\Column(options: ['default' => false])]
     private bool $canIssue = false;
@@ -95,6 +98,8 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setLevel(?string $l): static { $this->level = $l; return $this; }
     public function isTsi(): bool { return $this->tsi; }
     public function setTsi(bool $b): static { $this->tsi = $b; return $this; }
+    public function isDp(): bool { return $this->dp; }
+    public function setDp(bool $b): static { $this->dp = $b; return $this; }
     public function canIssue(): bool { return $this->canIssue; }
     public function setCanIssue(bool $b): static { $this->canIssue = $b; return $this; }
     public function isReferent(): bool { return in_array('ROLE_REFERENT', $this->roles, true) || $this->isAdmin(); }

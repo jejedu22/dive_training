@@ -5,7 +5,7 @@ export interface User {
   id: number; email: string; name: string; phone: string | null; avatarColor: string
   roles: Role[]; referent: boolean; admin: boolean; active: boolean
   /** Niveau d'encadrement FFESSM (E1 à E4), tuteur de stage initiateur, délivrance du N1 (président). */
-  level: InstructorLevel | null; tsi: boolean; canIssue: boolean
+  level: InstructorLevel | null; tsi: boolean; canIssue: boolean; dp: boolean
   createdAt: string | null; lastLoginAt: string | null
   preferences?: Preferences                                    // seulement pour l'utilisateur connecté
   sections?: { id: number; name: string; color: string }[]     // seulement dans la gestion des comptes
@@ -125,4 +125,8 @@ export interface CurriculumDetail extends Omit<CurriculumMeta, 'enrolments'> {
   definition: MftCurriculum
   usage: { enrolments: number; skills: Record<string, number>; modules: Record<string, number>; requirements: Record<string, number> }
 }
-export interface Director { userId?: number; name: string; level?: string | null; note?: string | null; assignedBy?: string | null; assignedAt?: string }
+export interface Director { userId?: number; name: string; level?: string | null; note?: string | null; assignedBy?: string | null; assignedAt?: string; auto?: boolean }
+/** Planning des DP : dates d'activité et nombre de dates par encadrant. */
+export interface DirectorDate { slotId: number; label: string; date: string; start: string; end: string; director: Director | null }
+export interface DirectorCount { userId: number; name: string; level: string | null; count: number; eligible?: boolean }
+export interface DirectorPlanning { from: string; to: string; dates: DirectorDate[]; counts: DirectorCount[] }

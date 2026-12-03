@@ -9,7 +9,7 @@ import type { PlanningOccurrence } from '../types'
 
 /** Inscription du directeur de plongée d'une date (référents) : encadrants E1 et plus, répétition possible. */
 const open = defineModel<boolean>({ required: true })
-const props = defineProps<{ occurrence: PlanningOccurrence | null }>()
+const props = defineProps<{ occurrence: Pick<PlanningOccurrence, 'slotId' | 'date' | 'start' | 'end' | 'label' | 'director'> | null }>()
 const emit = defineEmits<{ saved: [] }>()
 const toast = useToast()
 

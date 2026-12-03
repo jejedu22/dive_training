@@ -19,6 +19,7 @@ onUnmounted(() => { removeEventListener('online', setOnline); removeEventListene
 
 const nav = computed(() => [
   { to: '/planning', label: 'Planning', short: 'Planning', icon: 'calendar' },
+  { to: '/dp', label: 'DP', short: 'DP', icon: 'flag' },
   { to: '/stagiaires', label: 'Stagiaires', short: 'Stagiaires', icon: 'clipboard' },
   { to: '/sections', label: 'Sections', short: 'Sections', icon: 'users' },
   { to: '/slots', label: 'Créneaux', short: 'Créneaux', icon: 'clock' },
@@ -101,4 +102,6 @@ function logout() {
 .sheet-user { display: flex; gap: .75rem; align-items: center; padding: .75rem 1.25rem; border-bottom: 1px solid var(--line); margin-bottom: .25rem }
 main.bare { padding-bottom: 2rem }
 @media (max-width: 760px) { .inner { gap: .5rem } }
+/* beaucoup d'onglets : seulement l'avatar à droite sur les écrans moyens */
+@media (max-width: 1440px) { .me > span { display: none } .desktop-nav a { padding: .45rem .55rem } }
 </style>

@@ -24,6 +24,9 @@ class DiveDirector
     private ?string $assignedBy = null;
     #[ORM\Column]
     private \DateTimeImmutable $assignedAt;
+    /** Affecté par la répartition automatique (remplaçable par une nouvelle répartition), sinon inscrit à la main. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $auto = false;
 
     public function __construct(ClubSlot $slot, \DateTimeImmutable $date)
     {
@@ -37,6 +40,8 @@ class DiveDirector
     public function getDate(): \DateTimeImmutable { return $this->date; }
     public function getUser(): User { return $this->user; }
     public function setUser(User $u, ?string $by): static { $this->user = $u; $this->assignedBy = $by; $this->assignedAt = new \DateTimeImmutable(); return $this; }
+    public function isAuto(): bool { return $this->auto; }
+    public function setAuto(bool $a): static { $this->auto = $a; return $this; }
     public function getNote(): ?string { return $this->note; }
     public function setNote(?string $n): static { $this->note = $n; return $this; }
     public function getAssignedBy(): ?string { return $this->assignedBy; }

@@ -8,7 +8,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 /**
  * Import de comptes encadrants depuis un tableau (CSV / Excel lu par le navigateur).
  * Chaque ligne : email, name, phone?, level? (E1-E4, initiateur, MF1, MF2), role? (encadrant, référent, administrateur),
- * tsi? (oui/non), sections? (noms séparés par « ; » ou « , »).
+ * tsi? (oui/non), dp? (oui/non : peut être directeur de plongée), sections? (noms séparés par « ; » ou « , »).
  * dryRun : vérifie tout sans rien enregistrer. Sinon crée les comptes (mot de passe provisoire généré, renvoyé une seule fois)
  * et, si $update, met à jour les comptes existants (nom, téléphone, niveau, TSI, rôle, sections ajoutées).
  */
@@ -44,7 +44,8 @@ final class UserImporter
                 if ($phone !== '' && !preg_match('/^[0-9+().\s-]{6,30}$/', $phone)) throw new \InvalidArgumentException("Téléphone invalide : $phone");
                 $level = $this->level((string) ($raw['level'] ?? ''));
                 $roles = $this->roles((string) ($raw['role'] ?? ''));
-                $tsi = $this->bool($raw['tsi'] ?? null);
+                $tsi = $this->bool($raw['tsi'] ?? null, 'TSI');
+                $dp = $this->bool($raw['dp'] ?? null, 'DP');
                 $wanted = [];
                 foreach (preg_split('/[;,|]/', (string) ($raw['sections'] ?? '')) as $sn) {
                     if (trim($sn) === '') continue;
@@ -61,6 +62,7 @@ final class UserImporter
                         if ($phone !== '') $existing->setPhone($phone);
                         if ($level !== false) $existing->setLevel($level);
                         if ($tsi !== null) $existing->setTsi($tsi);
+                        if ($dp !== null) $existing->setDp($dp);
                         // rôle : jamais sur son propre compte, et sans retirer le dernier administrateur
                         if ($roles !== null && $existing !== $by && !($existing->isAdmin() && !in_array('ROLE_ADMIN', $roles, true) && $this->users->countActiveAdmins() <= 1)) $existing->setRoles($roles);
                         foreach ($wanted as $s) $s->addInstructor($existing);
@@ -72,7 +74,7 @@ final class UserImporter
                     $r['action'] = 'create';
                     if (!$dryRun) {
                         $password = self::password();
-                        $u = (new User())->setEmail($email)->setName($name)->setRoles($roles ?? [])->setPhone($phone ?: null)->setLevel($level ?: null)->setTsi((bool) $tsi);
+                        $u = (new User())->setEmail($email)->setName($name)->setRoles($roles ?? [])->setPhone($phone ?: null)->setLevel($level ?: null)->setTsi((bool) $tsi)->setDp((bool) $dp);
                         $u->setPassword($this->hasher->hashPassword($u, $password));
                         $this->em->persist($u);
                         foreach ($wanted as $s) $s->addInstructor($u);
@@ -128,12 +130,12 @@ final class UserImporter
         };
     }
 
-    private function bool(mixed $v): ?bool
+    private function bool(mixed $v, string $label): ?bool
     {
         $v = $this->norm((string) ($v ?? ''));
         if ($v === '') return null;
         if (in_array($v, ['oui', 'o', 'x', '1', 'vrai', 'true', 'yes'], true)) return true;
         if (in_array($v, ['non', 'n', '0', 'faux', 'false', 'no'], true)) return false;
-        throw new \InvalidArgumentException("TSI : oui ou non (« $v »)");
+        throw new \InvalidArgumentException("$label : oui ou non (« $v »)");
     }
 }

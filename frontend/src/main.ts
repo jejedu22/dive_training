@@ -17,6 +17,7 @@ const router = createRouter({
     { path: '/', component: { render: () => null } }, // redirigé vers la page d'accueil choisie (voir beforeEach)
     { path: '/planning', component: () => import('./views/PlanningView.vue'), meta: { title: 'Planning' } },
     { path: '/occupation', redirect: '/planning' }, // ancienne page « Lignes d'eau »
+    { path: '/dp', component: () => import('./views/DirectorsView.vue'), meta: { title: 'Planning des DP' } },
     { path: '/stagiaires', component: () => import('./views/TraineesView.vue'), meta: { title: 'Stagiaires' } },
     { path: '/stagiaires/tableau', component: () => import('./views/TraineeBoardView.vue'), meta: { title: 'Tableau de section' } },
     { path: '/stagiaires/:id(\\d+)', component: () => import('./views/TraineeView.vue'), props: (r) => ({ id: Number(r.params.id) }), meta: { title: 'Suivi du stagiaire' } },

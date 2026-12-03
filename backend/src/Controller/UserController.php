@@ -85,5 +85,6 @@ class UserController extends ApiController
         }
         if (isset($d['tsi'])) $user->setTsi((bool) $d['tsi']);
         if (isset($d['canIssue'])) $user->setCanIssue((bool) $d['canIssue']);
+        if (isset($d['dp'])) $user->setDp((bool) $d['dp']);
     }
 }
