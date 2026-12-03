@@ -8,6 +8,11 @@ export class ApiError extends Error {
 export const getToken = () => localStorage.getItem(TOKEN_KEY)
 export const setToken = (t: string | null) => (t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY))
 
+/** « Voir en tant que » : le jeton de l'administrateur est mis de côté pendant la session au nom d'un autre compte. */
+const ADMIN_TOKEN_KEY = 'dive_admin_token'
+export const getAdminToken = () => localStorage.getItem(ADMIN_TOKEN_KEY)
+export const setAdminToken = (t: string | null) => (t ? localStorage.setItem(ADMIN_TOKEN_KEY, t) : localStorage.removeItem(ADMIN_TOKEN_KEY))
+
 export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`/api${path}`, {
     method,
@@ -15,8 +20,11 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (res.status === 401 && path !== '/login_check' && path !== '/me/password') {
-    setToken(null)
-    window.location.assign('/login')
+    // session « en tant que » expirée (1 h) : retour au compte administrateur
+    const admin = getAdminToken()
+    setAdminToken(null)
+    setToken(admin)
+    window.location.assign(admin ? '/users' : '/login')
   }
   if (res.status === 204) return undefined as T
   const isJson = (res.headers.get('content-type') ?? '').includes('json')

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import AppDialog from '../components/AppDialog.vue'
 import UserAvatar from '../components/UserAvatar.vue'
@@ -136,6 +137,17 @@ async function savePassword() {
   }
 }
 
+const router = useRouter()
+/** « Voir en tant que » : l'application telle que la voit ce compte, en lecture seule, 1 heure au plus. */
+async function viewAs(u: User) {
+  try {
+    await auth.impersonate(u.id)
+    router.push('/')
+  } catch (e) {
+    toast.error(e)
+  }
+}
+
 async function toggle(u: User) {
   if (u.active && !confirm(`Désactiver le compte de ${u.name} ? Il ne pourra plus se connecter (ses sections sont conservées).`)) return
   try {
@@ -192,6 +204,7 @@ async function toggle(u: User) {
       <div class="actions">
         <button class="btn btn-secondary btn-sm" @click="openEdit(u)"><AppIcon name="edit" :size="15" /> Modifier</button>
         <button class="btn btn-secondary btn-sm" @click="openPassword(u)"><AppIcon name="lock" :size="15" /> Mot de passe</button>
+        <button v-if="u.id !== auth.user?.id && u.active" class="btn btn-ghost btn-sm" :title="`Afficher l'application comme ${u.name} (lecture seule)`" @click="viewAs(u)"><AppIcon name="user" :size="15" /> Voir en tant que</button>
         <button v-if="u.id !== auth.user?.id" class="btn btn-sm" :class="u.active ? 'btn-danger' : 'btn-ok'" @click="toggle(u)">{{ u.active ? 'Désactiver' : 'Réactiver' }}</button>
       </div>
     </article>

@@ -8,6 +8,7 @@ export interface User {
   level: InstructorLevel | null; tsi: boolean; canIssue: boolean; dp: boolean
   createdAt: string | null; lastLoginAt: string | null
   preferences?: Preferences                                    // seulement pour l'utilisateur connecté
+  impersonatedBy?: string                                      // session « voir en tant que » : nom de l'administrateur
   sections?: { id: number; name: string; color: string }[]     // seulement dans la gestion des comptes
 }
 export interface Health { api: string; database: string; hasUsers: boolean | null; jwtKeys: string }

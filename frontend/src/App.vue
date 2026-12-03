@@ -31,6 +31,10 @@ const mobileMain = computed(() => nav.value.slice(0, 3))
 const moreOpen = ref(false)
 const moreActive = computed(() => !mobileMain.value.some((n) => route.path.startsWith(n.to)))
 
+async function stopImpersonation() {
+  await auth.stopImpersonation()
+  router.push('/users')
+}
 function logout() {
   auth.logout()
   moreOpen.value = false
@@ -54,6 +58,11 @@ function logout() {
         <button class="btn btn-ghost btn-icon hide-mobile" title="Déconnexion" @click="logout"><AppIcon name="logout" /></button>
       </div>
     </header>
+    <div v-if="auth.user.impersonatedBy" class="impersonating" role="status">
+      <AppIcon name="user" :size="16" />
+      <span>Vous voyez l'application comme <strong>{{ auth.user.name }}</strong> ({{ auth.user.admin ? 'administrateur' : auth.user.referent ? 'référent' : 'encadrant' }}) — <strong>lecture seule</strong>.</span>
+      <button class="btn btn-sm" @click="stopImpersonation">Revenir à mon compte</button>
+    </div>
     <div v-if="!online" class="offline"><AppIcon name="alert" :size="16" /> Hors ligne — les données ne peuvent pas être chargées.</div>
 
     <nav class="tabbar only-mobile">
@@ -92,6 +101,9 @@ function logout() {
 .app-header.long .me-txt { display: none }
 .me small { display: block; color: #bcd9ef; font-size: .75rem }
 .app-header .btn-ghost { color: #d3e6f5 } .app-header .btn-ghost:hover { background: rgba(255,255,255,.12); color: #fff }
+.impersonating { position: sticky; top: var(--header-h); z-index: 19; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: .4rem .8rem;
+  background: #7d3c98; color: #fff; padding: .45rem 1rem; font-size: .9rem; text-align: center }
+.impersonating .btn { background: #fff; color: #7d3c98 } .impersonating .btn:hover { background: #f3e8f8 }
 .offline { display: flex; justify-content: center; align-items: center; gap: .4rem; background: var(--warn-50); color: #7a4e00; padding: .4rem; font-size: .9rem }
 
 .tabbar { position: fixed; z-index: 30; bottom: 0; left: 0; right: 0; height: var(--tabbar-h); padding-bottom: env(safe-area-inset-bottom);

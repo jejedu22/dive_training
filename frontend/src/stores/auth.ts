@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { get, post, put, setToken, getToken } from '../api'
+import { get, post, put, setToken, getToken, getAdminToken, setAdminToken } from '../api'
 import type { Preferences, User } from '../types'
 
 export const useAuth = defineStore('auth', {
@@ -30,8 +30,25 @@ export const useAuth = defineStore('auth', {
       this.user = u
       return u
     },
+    /** « Voir en tant que » (administrateurs) : l'application s'affiche comme pour ce compte, en lecture seule. */
+    async impersonate(userId: number) {
+      const { token } = await post<{ token: string }>(`/users/${userId}/impersonate`)
+      setAdminToken(getToken())
+      setToken(token)
+      this.user = null
+      await this.fetchMe()
+    },
+    /** Retour au compte administrateur. */
+    async stopImpersonation() {
+      const admin = getAdminToken()
+      setAdminToken(null)
+      setToken(admin)
+      this.user = null
+      if (admin) await this.fetchMe()
+    },
     logout() {
       setToken(null)
+      setAdminToken(null)
       this.user = null
     },
   },

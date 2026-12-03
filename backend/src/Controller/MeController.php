@@ -2,6 +2,7 @@
 namespace App\Controller;
 
 use App\Entity\User;
+use App\Security\Impersonation;
 use App\Service\{Presenter, UserManager};
 use Doctrine\ORM\EntityManagerInterface;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
@@ -14,7 +15,12 @@ use Symfony\Component\Routing\Attribute\Route;
 class MeController extends ApiController
 {
     #[Route('', methods: 'GET')]
-    public function me(): JsonResponse { return $this->json(Presenter::user($this->getUser(), true)); }
+    public function me(Impersonation $impersonation): JsonResponse
+    {
+        // session « voir en tant que » : nom de l'administrateur, pour le bandeau
+        $by = $impersonation->impersonatorUser();
+        return $this->json(Presenter::user($this->getUser(), true) + ($by ? ['impersonatedBy' => $by->getName()] : []));
+    }
 
     /**
      * Profil et préférences : {"name","email","phone","avatarColor","preferences":{"homePage","planningView","onlyMine"}}

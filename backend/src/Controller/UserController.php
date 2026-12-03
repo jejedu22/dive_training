@@ -4,6 +4,7 @@ namespace App\Controller;
 use App\Entity\{Section, User};
 use App\Service\{Presenter, UserImporter, UserManager};
 use App\Training\Mft;
+use App\Security\Impersonation;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\{JsonResponse, Request};
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -50,6 +51,13 @@ class UserController extends ApiController
         if (!$rows) throw new BadRequestHttpException('Aucune ligne à importer');
         if (count($rows) > UserImporter::MAX_ROWS) throw new BadRequestHttpException(sprintf('%d lignes au plus par envoi', UserImporter::MAX_ROWS));
         return $this->json($importer->import($rows, (bool) ($d['update'] ?? false), (bool) ($d['dryRun'] ?? true), $this->getUser()));
+    }
+
+    /** « Voir en tant que » : jeton de connexion au nom de ce compte, en lecture seule, valable 1 heure. */
+    #[Route('/{id}/impersonate', methods: 'POST', requirements: ['id' => '\d+'])]
+    public function impersonate(User $user, Impersonation $impersonation): JsonResponse
+    {
+        return $this->json(['token' => $impersonation->start($this->getUser(), $user), 'user' => Presenter::user($user), 'expiresIn' => Impersonation::TTL]);
     }
 
     /** {"name"?, "email"?, "phone"?, "roles"?, "active"?, "password"?, "level"?: "E1"…"E4"|null, "tsi"?, "canIssue"?} */
