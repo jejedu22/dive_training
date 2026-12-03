@@ -150,6 +150,17 @@ onMounted(async () => {
       </form>
 
       <!-- Préférences -->
+      <section v-if="(auth.user?.clubs?.length ?? 0) > 0" class="card">
+        <div class="card-head"><div><h2>{{ (auth.user?.clubs?.length ?? 0) > 1 ? 'Mes clubs' : 'Mon club' }}</h2>
+          <p>{{ auth.isSuperAdmin ? 'Super administrateur : accès à tous les clubs.' : 'Vos droits peuvent être différents dans chaque club.' }}</p></div></div>
+        <div class="clubs">
+          <div v-for="c in auth.user?.clubs ?? []" :key="c.id" class="club-line">
+            <strong>{{ c.name }}</strong>
+            <span v-if="c.id === auth.user?.club?.id" class="chip chip-primary">club courant · {{ role }}</span>
+            <button v-else class="btn btn-ghost btn-sm" @click="auth.switchClub(c.id)">Ouvrir</button>
+          </div>
+        </div>
+      </section>
       <section class="card">
         <div class="card-head"><div><h2>Préférences</h2><p>Enregistrées sur votre compte, sur tous vos appareils.</p></div></div>
         <div class="stack" style="gap:1rem">
@@ -222,4 +233,7 @@ onMounted(async () => {
 .meter span { display: block; height: 5px; border-radius: 3px; transition: width .2s }
 .meter .ko { background: var(--ko) } .meter .warn { background: var(--warn) } .meter .ok { background: var(--ok) }
 .meter small { color: var(--muted) }
+.clubs { display: flex; flex-direction: column }
+.club-line { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .45rem 0; border-top: 1px solid var(--line) }
+.club-line:first-child { border-top: 0 }
 </style>

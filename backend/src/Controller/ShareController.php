@@ -82,7 +82,7 @@ class ShareController extends ApiController
         $em->flush();
         $d = $link->getDiver();
         return $this->private($this->json(['label' => $link->getLabel(), 'expiresAt' => $link->getExpiresAt()?->format('Y-m-d'),
-            'kind' => $d ? 'trainee' : 'planning', 'name' => $d?->getFullName()]));
+            'kind' => $d ? 'trainee' : 'planning', 'name' => $d?->getFullName(), 'club' => $link->getClub()?->getName()]));
     }
 
     #[Route('/api/public/{token}/planning', methods: 'GET')]

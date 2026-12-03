@@ -6,7 +6,7 @@ import { dateFr } from '../format'
 import type { MftCurriculum, SkillStatus, Trainee } from '../types'
 
 /** Livret d'un stagiaire, consulté par lien (sans compte, lecture seule). */
-const props = defineProps<{ fiche: Trainee & { curricula?: MftCurriculum[] }; downloading: boolean }>()
+const props = defineProps<{ fiche: Trainee & { curricula?: MftCurriculum[] }; downloading: boolean; club?: string | null }>()
 defineEmits<{ pdf: [enrolmentId?: number] }>()
 // Intitulés des cursus, fournis avec le livret
 const cur = (code: string): MftCurriculum | undefined => props.fiche.curricula?.find((c) => c.code === code)
@@ -19,7 +19,7 @@ const skillTitle = (c: MftCurriculum, key: string) => { for (const x of c.compet
 <template>
   <div class="page-head">
     <div>
-      <p class="brand"><img src="/favicon.png" alt="" width="20" height="20" /> Dive Training</p>
+      <p class="brand"><img src="/favicon.png" alt="" width="20" height="20" /> {{ club ?? 'Dive Training' }}</p>
       <h1>Livret de {{ fiche.firstName }} {{ fiche.lastName }}</h1>
       <p class="chips"><span v-for="s in fiche.sections" :key="s.name" class="chip" :style="chipStyle(s.color)">{{ s.name }}</span>
         <span v-if="fiche.licence" class="muted">Licence {{ fiche.licence }}</span></p>

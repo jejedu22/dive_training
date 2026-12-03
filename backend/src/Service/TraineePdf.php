@@ -74,7 +74,8 @@ final class TraineePdf
         }
         if (!$pages) $pages[] = sprintf('<h1>Fiche de suivi — %s</h1><p>Aucun cursus.</p>', $who);
 
-        $foot = sprintf('Édité le %s · Référentiel : intitulés des manuels de formation FFESSM — se référer aux manuels officiels pour les contenus et modalités.', (new \DateTimeImmutable())->format('d/m/Y'));
+        $club = \App\Club\ClubContext::club()?->getName();
+        $foot = sprintf(($club ? $club . ' · ' : '') . 'Édité le %s · Référentiel : intitulés des manuels de formation FFESSM — se référer aux manuels officiels pour les contenus et modalités.', (new \DateTimeImmutable())->format('d/m/Y'));
         return '<!doctype html><html><head><meta charset="utf-8"><style>
             @page { margin: 14mm 12mm 16mm }
             body { font-family: "DejaVu Sans", sans-serif; font-size: 8.6pt; color: #1b2733 }

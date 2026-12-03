@@ -110,6 +110,8 @@ final class PlanningPdf
         $legend = implode(' ', array_map(fn ($s) => sprintf('<span class="chip" style="background:%s;color:%s">%s</span>', $e($s['color']), self::textOn($s['color']), $e($s['name'])), $sections));
         $generated = (new \DateTimeImmutable('now', $tz))->format('d/m/Y à H:i');
 
+        // nom du club en sous-titre
+        $club = \App\Club\ClubContext::club() ? $e(\App\Club\ClubContext::club()->getName()) . ' · ' : '';
         return <<<HTML
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><style>
 @page { margin: 8mm 10mm }
@@ -141,7 +143,7 @@ tr.week td { background: #dbe8f3; color: #08568a; font-weight: bold; font-size: 
 .chip { padding: .6mm 2mm; border-radius: 2mm; font-weight: bold; margin-right: 1mm }
 </style></head><body>
 <h1>{$e($title)}</h1>
-<p class="sub">Généré le {$generated}</p>
+<p class="sub">{$club}Généré le {$generated}</p>
 <table><thead><tr>{$head1}</tr><tr>{$head2}</tr></thead><tbody>{$rows}</tbody></table>
 <p class="legend">{$legend} &nbsp; libre : ligne non attribuée · gris : ligne fermée sur ce créneau · * : modifié ce jour-là</p>
 </body></html>

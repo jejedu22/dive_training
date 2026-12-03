@@ -39,7 +39,7 @@ class ShareTest extends ApiTestCase
         $planning = static::getContainer()->get(\App\Service\PlanningService::class)
             ->build(new \DateTimeImmutable('2027-02-01T00:00:00+01:00'), new \DateTimeImmutable('2027-02-09T00:00:00+01:00'), null, false);
         $html = $pdf->html($planning, 'Février 2027');
-        foreach (['Février 2027', 'Lun. 1 févr.', 'Lun. 8 févr.', '20:00–22:00', 'Niveau 1', 'libre', 'Fosse', 'Semaine du 1 au 7 févr.', 'Semaine du 8 au 14 févr.'] as $needle) {
+        foreach (['Février 2027', 'Club test · Généré le', 'Lun. 1 févr.', 'Lun. 8 févr.', '20:00–22:00', 'Niveau 1', 'libre', 'Fosse', 'Semaine du 1 au 7 févr.', 'Semaine du 8 au 14 févr.'] as $needle) {
             $this->assertStringContainsString($needle, $html, $needle);
         }
     }
@@ -53,7 +53,7 @@ class ShareTest extends ApiTestCase
         $this->assertSame('ref@x.fr', $link['createdBy']);
 
         // accès sans compte, en lecture seule, sans bouteilles ni « mine »
-        $this->assertSame(['label' => 'Piscine municipale', 'expiresAt' => null, 'kind' => 'planning', 'name' => null], $this->call('GET', "/api/public/{$link['token']}")[1]);
+        $this->assertSame(['label' => 'Piscine municipale', 'expiresAt' => null, 'kind' => 'planning', 'name' => null, 'club' => 'Club test'], $this->call('GET', "/api/public/{$link['token']}")[1]);
         [$code, $p] = $this->call('GET', "/api/public/{$link['token']}/planning?from=2027-02-08T00:00:00%2B01:00&to=2027-02-09T00:00:00%2B01:00");
         $this->assertSame(200, $code);
         $this->assertSame('Niveau 1', $p['occurrences'][0]['lanes'][0]['sections'][0]['name']);

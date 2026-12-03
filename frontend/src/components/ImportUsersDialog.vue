@@ -5,6 +5,7 @@ import AppIcon from './AppIcon.vue'
 import { post } from '../api'
 import { useToast } from '../stores/toast'
 import { readTable } from '../sheet'
+import { useAuth } from '../stores/auth'
 
 /**
  * Import de comptes encadrants depuis un fichier CSV ou Excel (.xlsx), en 3 étapes :
@@ -12,7 +13,7 @@ import { readTable } from '../sheet'
  */
 const open = defineModel<boolean>({ required: true })
 const emit = defineEmits<{ imported: [] }>()
-const toast = useToast()
+const toast = useToast(), auth = useAuth()
 
 type Field = 'email' | 'lastName' | 'firstName' | 'name' | 'phone' | 'level' | 'role' | 'tsi' | 'dp' | 'sections'
 const FIELDS: { key: Field; label: string; aliases: string[] }[] = [
@@ -150,6 +151,7 @@ function newImport() {
   <AppDialog v-model="open" title="Importer des comptes">
     <!-- 1. Fichier et colonnes -->
     <template v-if="step === 1">
+      <p v-if="auth.user?.club" class="small target">Les comptes sont ajoutés au club <strong>{{ auth.user.club.name }}</strong>. Une personne déjà inscrite dans un autre club y est simplement rattachée.</p>
       <p class="muted small">Fichier <strong>CSV</strong> ou <strong>Excel (.xlsx)</strong> : une ligne d'en-têtes, puis une personne par ligne. Colonnes reconnues : nom, prénom (ou nom complet), e-mail, téléphone, niveau (E1 à E4, initiateur, MF1, MF2), droits (encadrant, planning, pédagogie, administrateur, consultation — plusieurs séparés par « + »), TSI (oui/non), DP (oui/non), sections (séparées par des virgules).</p>
       <div class="row">
         <label class="btn btn-secondary file"><AppIcon name="download" :size="16" style="transform:rotate(180deg)" /> Choisir un fichier
@@ -233,6 +235,7 @@ function newImport() {
 
 <style scoped>
 .small { font-size: .85rem }
+.target { margin: 0 0 .5rem; padding: .5rem .7rem; border-radius: 8px; background: var(--primary-50); color: var(--primary-600) }
 .file { position: relative; overflow: hidden; cursor: pointer }
 .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer }
 .sub { font-size: .9rem; margin: .9rem 0 .4rem }

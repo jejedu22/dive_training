@@ -9,7 +9,7 @@ import type { Planning, Trainee } from '../types'
 /** Lien de partage : planning du club, ou livret d'un stagiaire (envoyé à la demande). Sans compte, en lecture seule. */
 const props = defineProps<{ token: string }>()
 const { mode, anchor, label, query, isCurrent, shift, goToday, pdfTitle, pdfName } = usePeriod('month')
-const info = ref<{ label: string | null; kind: 'planning' | 'trainee'; name: string | null } | null>(null)
+const info = ref<{ label: string | null; kind: 'planning' | 'trainee'; name: string | null; club?: string | null } | null>(null)
 const trainee = ref<Trainee | null>(null)
 const data = ref<Planning | null>(null)
 const error = ref('')
@@ -126,11 +126,11 @@ async function downloadPdf(enrolmentId?: number) {
       <p v-if="codeError" class="err" role="alert">{{ codeError }}</p>
       <button class="btn" :disabled="checking || !codeInput.trim()">{{ checking ? 'Vérification…' : 'Afficher le planning' }}</button>
     </form>
-    <PublicTrainee v-else-if="info?.kind === 'trainee' && trainee" :fiche="trainee" :downloading="downloading" @pdf="downloadPdf" />
+    <PublicTrainee v-else-if="info?.kind === 'trainee' && trainee" :club="info.club ?? null" :fiche="trainee" :downloading="downloading" @pdf="downloadPdf" />
     <template v-else-if="info && info.kind === 'planning'">
       <div class="page-head">
         <div>
-          <p class="brand"><img src="/favicon.png" alt="" width="20" height="20" /> Dive Training</p>
+          <p class="brand"><img src="/favicon.png" alt="" width="20" height="20" /> {{ info.club ?? 'Dive Training' }}</p>
           <h1>Planning des lignes d'eau</h1>
           <p class="cap">{{ label }}<template v-if="info.label"> · {{ info.label }}</template></p>
         </div>
