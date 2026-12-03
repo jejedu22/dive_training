@@ -40,16 +40,16 @@ function logout() {
 
 <template>
   <template v-if="auth.user">
-    <header class="app-header">
+    <header class="app-header" :class="{ long: nav.length > 7 }">
       <div class="inner">
         <router-link to="/planning" class="brand"><img src="/favicon.png" alt="" width="26" height="26" /> Dive Training</router-link>
         <nav class="desktop-nav hide-mobile">
-          <router-link v-for="n in nav" :key="n.to" :to="n.to"><AppIcon :name="n.icon" :size="17" />{{ n.label }}</router-link>
+          <router-link v-for="n in nav" :key="n.to" :to="n.to" :title="n.label" :aria-label="n.label"><AppIcon :name="n.icon" :size="17" /><span class="lbl">{{ n.label }}</span></router-link>
         </nav>
         <span class="spacer" />
-        <router-link to="/account" class="me hide-mobile" :title="auth.user.email">
+        <router-link to="/account" class="me hide-mobile" :title="`${auth.user.name} — ${auth.user.email}`">
           <UserAvatar :name="auth.user.name" :color="auth.user.avatarColor" />
-          <span>{{ auth.user.name }}<small>{{ auth.isAdmin ? 'Administrateur' : auth.isReferent ? 'Référent' : 'Encadrant' }}</small></span>
+          <span class="me-txt">{{ auth.user.name }}<small>{{ auth.isAdmin ? 'Administrateur' : auth.isReferent ? 'Référent' : 'Encadrant' }}</small></span>
         </router-link>
         <button class="btn btn-ghost btn-icon hide-mobile" title="Déconnexion" @click="logout"><AppIcon name="logout" /></button>
       </div>
@@ -82,11 +82,14 @@ function logout() {
 .inner { max-width: 1180px; margin: 0 auto; height: var(--header-h); padding: 0 1rem; display: flex; align-items: center; gap: 1rem }
 .brand { display: flex; align-items: center; gap: .5rem; color: #fff; text-decoration: none; font-weight: 700; font-size: 1.05rem; white-space: nowrap }
 .brand img { border-radius: 6px }
-.desktop-nav { display: flex; gap: .15rem; overflow-x: auto }
+.desktop-nav { display: flex; gap: .15rem; min-width: 0 }
 .desktop-nav a { display: flex; align-items: center; gap: .4rem; color: #d3e6f5; text-decoration: none; padding: .45rem .7rem; border-radius: 8px; font-weight: 500; white-space: nowrap }
 .desktop-nav a:hover { background: rgba(255,255,255,.1); color: #fff }
 .desktop-nav a.router-link-active { background: rgba(255,255,255,.18); color: #fff }
 .me { display: flex; align-items: center; gap: .55rem; color: #fff; text-decoration: none; line-height: 1.15 }
+.me-txt { white-space: nowrap }
+/* menu long (administrateur : 9 onglets) : avatar seul à droite, nom au survol */
+.app-header.long .me-txt { display: none }
 .me small { display: block; color: #bcd9ef; font-size: .75rem }
 .app-header .btn-ghost { color: #d3e6f5 } .app-header .btn-ghost:hover { background: rgba(255,255,255,.12); color: #fff }
 .offline { display: flex; justify-content: center; align-items: center; gap: .4rem; background: var(--warn-50); color: #7a4e00; padding: .4rem; font-size: .9rem }
@@ -102,6 +105,20 @@ function logout() {
 .sheet-user { display: flex; gap: .75rem; align-items: center; padding: .75rem 1.25rem; border-bottom: 1px solid var(--line); margin-bottom: .25rem }
 main.bare { padding-bottom: 2rem }
 @media (max-width: 760px) { .inner { gap: .5rem } }
-/* beaucoup d'onglets : seulement l'avatar à droite sur les écrans moyens */
-@media (max-width: 1440px) { .me > span { display: none } .desktop-nav a { padding: .45rem .55rem } }
+/* Largeur insuffisante pour tous les onglets (jusqu'à 9 pour un administrateur) :
+   - moins de 1440 px : avatar seul à droite (nom au survol) ;
+   - de 760 à 1180 px : onglets en icônes seules (libellé au survol), l'onglet actif garde son libellé. */
+@media (max-width: 1279px) { .me-txt { display: none } .desktop-nav a { padding: .45rem .55rem } }
+@media (max-width: 1180px) {
+  .long .desktop-nav a { padding: .5rem .6rem }
+  .long .desktop-nav a .lbl { display: none }
+  .long .desktop-nav a.router-link-active .lbl { display: inline }
+  .long .brand { font-size: 0; gap: 0 } /* logo seul */
+}
+/* menu court (encadrant, référent) : icônes seules seulement sur les écrans étroits */
+@media (max-width: 900px) {
+  .desktop-nav a .lbl { display: none }
+  .desktop-nav a.router-link-active .lbl { display: inline }
+  .brand { font-size: 0; gap: 0 }
+}
 </style>
