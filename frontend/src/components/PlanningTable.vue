@@ -170,7 +170,8 @@ thead .sticky { z-index: 3; background: #f7f9fb }
 .tanks { padding: .3rem .4rem !important; min-width: 120px }
 .tank-chip { border: 0; border-radius: 999px; padding: .15rem .5rem; font: inherit; font-size: .75rem; font-weight: 600; cursor: pointer; margin: 1px; white-space: nowrap }
 .tanks-h { min-width: 120px }
-tr.past td, tr.past th.when { opacity: .55 }
+/* date collante : fond opaque (sinon les lignes qui défilent dessous apparaissent au travers), seul son contenu est estompé */
+tr.past td, tr.past th.when > * { opacity: .55 }
 tr.cancelled .when .d { text-decoration: line-through }
 .cancel-cell { text-align: center; color: var(--ko); font-weight: 600; background: repeating-linear-gradient(135deg, #fff 0 8px, #fdeeee 8px 16px) }
 .week-sep th { background: var(--primary-50) !important; color: var(--primary-600); text-align: left; font-size: .78rem; font-weight: 700; padding: .3rem .6rem !important;
