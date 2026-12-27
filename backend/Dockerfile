@@ -1,4 +1,4 @@
-FROM php:8.3-fpm-alpine
+FROM php:8.6-fpm-alpine
 RUN apk add --no-cache nginx supervisor postgresql-dev icu-dev libzip-dev git unzip openssl bash \
  && docker-php-ext-install pdo_pgsql intl zip opcache
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
